@@ -100,19 +100,39 @@ Fixed in commit 855a40f (`exec srun`); the run is used as is.
 `tests/density`): the glass is not lighter than the crystal, unlike experiment (6–7% lighter).
 `tests/dft_glass` on this x0 glass: **CONSISTENT**, density +0.01% vs DFT's own cold melt-quenched glass, largest coordination difference 0.14 (Z_Sb 3.80 vs 3.93; criterion 0.15).
 
-## Trigonal melting (x0, pilot, 2026-11-24)
+## Trigonal melting (x0 2026-11-24; x1, x2p5 2026-11-25)
 
-Apparent melting point of the stable trigonal phase, heated the same way as the rocksalt runs (10 K/ps, 300 → 1500 K).
-Setup: `structures/build_trig.py` (orthohexagonal 6×3×6 supercell of the DFT 144-atom Kooi cell, 31104 atoms) and
-`submit.sh PHASE=trig` (stages 0-1 only, aniso barostat, same seeds as rocksalt x0 r1-r3). Summary:
-`trig/mq_summary.txt`; heating curves: `trig/x0_curves.dat`.
+Apparent melting point of the stable trigonal phase, heated the same way as the rocksalt runs (10 K/ps, 300 → 1500 K,
+after 20 ps at 300 K). Setup: `structures/build_trig.py` (orthohexagonal 6×3×6 supercell of the DFT 144-atom Kooi
+cell, 31104 Ge/Sb/Te atoms) and `submit.sh PHASE=trig` (stages 0-1 only, aniso barostat, same seeds as the rocksalt
+runs of the same index). Carbon is added at SbTe3 tetrahedral sites (Appleton et al. 2024, DFT): in a Te plane under
+an Sb atom, in Te planes on both sides of the Sb planes, 337 C (x1) and 810 C (x2p5). That keeps the rocksalt cells'
+C:GST ratio. Summary: `trig/mq_summary.txt`; heating curves: `trig/<cell>_curves.dat`; carbon sites:
+`analysis/trig_csites.py` → `runs/.../trig/<cell>_r<r>/csites.txt`.
 
-| phase | Tm_app (K), r1 / r2 / r3 | mean ± std |
-|---|---|---|
-| trigonal | 1307 / 1307 / 1299 | 1304 ± 4 |
-| rocksalt (production, above) | | 1139 ± 5 |
+| C (at.%) | trigonal Tm_app (K), r1 / r2 / r3 | mean ± std | rocksalt Tm_app (K) | trigonal − rocksalt |
+|---|---|---|---|---|
+| 0 | 1307 / 1307 / 1299 | 1304 ± 4 | 1139 ± 5 | +165 |
+| 1.07 | 1282 / 1282 / 1282 | 1282 ± 0.2 | 1138 | +144 |
+| 2.54 | 1249 / 1238 / 1242 | 1243 ± 6 | 1112 | +131 |
 
-The trigonal phase superheats about 165 K further than the metastable rocksalt at this heating rate, as expected
-for the more stable phase. Both are superheated apparent values, not thermodynamic Tm. TMELT 1500 K is 196 K above the
-trigonal Tm_app. That is enough for melting from rocksalt or glass, but a melt-quench started from the trigonal
-cell would need a margin check first (RUNBOOK meltquench step 1: ≥ ~300 K). C-containing trigonal cells are not built.
+- At this heating rate the trigonal phase superheats 130–165 K further than the metastable rocksalt. Both are
+  superheated apparent values, not thermodynamic Tm.
+- Carbon lowers the trigonal Tm_app by 22 K at 1.07% C and 61 K at 2.54% C. In rocksalt the drop is 1 K and 27 K.
+  The trigonal crystal is the more sensitive of the two to carbon.
+- **The carbon does not stay at SbTe3.** The fraction of C still at SbTe3 (3 Te + 1 metal within 2.8 Å) is:
+
+  | | first frame | heat start (after 20 ps at 300 K) | 600 K | 900 K | Tm_app |
+  |---|---|---|---|---|---|
+  | x1 | 0.93 | 0.43–0.45 | 0.27–0.32 | 0.03–0.04 | 0.03–0.04 |
+  | x2p5 | 0.86 | 0.38–0.39 | 0.21–0.22 | 0.03–0.04 | 0.02 |
+
+  At Tm_app, 48–55% of the C sits at M3Te sites (1 Te + 3 Ge/Sb: the tetrahedron across the same interlayer).
+  The rest is "other": mixed or higher coordination, mostly near the melting front. This matches a 0 K test in the
+  144-atom DFT trigonal cell: with nequip_no_zbl, a C at M3Te is ~1 eV lower than at SbTe3. SbTe3 is a local
+  minimum, but carbon next to the gap leaves it at 300 K within 20 ps. So these Tm_app describe trigonal GST with
+  carbon at the model's preferred site (M3Te), not at the DFT SbTe3 site. Some C is already "other" in the first
+  frame (7% x1, 14% x2p5), likely from the relaxation around the short 1.71 Å Sb apex on the gap side.
+- TMELT 1500 K is 196 K above the trigonal x0 Tm_app. That is enough for melting from rocksalt or glass, but a
+  melt-quench started from the trigonal cell would need a margin check first (RUNBOOK meltquench step 1:
+  ≥ ~300 K).
