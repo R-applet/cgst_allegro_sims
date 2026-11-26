@@ -50,3 +50,16 @@ coordination difference 0.11 (criterion 0.15); nequip_no_zbl +0.01%, 0.14
 ## Superheating pilot (job 12431657; x0 r1 and x10 r1, also production runs)
 `mq_summary_pilot.txt`. TMELT 1500 K and HOLD_PS 100 ps confirmed (`meltquench/params/rushik_zbl_pairwise.sh`): see the params
 comments for the pilot's Tm_app, MSD and closest approaches.
+
+## Trigonal melting, x0 (2026-11-25)
+
+The x0 trigonal cell of nequip_no_zbl's study (`structures/trig/x0.data`, 31104 atoms, `submit.sh PHASE=trig`, same
+seeds), heated at 10 K/ps after 20 ps at 300 K (job 12547987). Summary: `trig/mq_summary.txt`; curves: `trig/x0_curves.dat`.
+
+| phase | Tm_app (K), r1 / r2 / r3 | mean ± std | nequip_no_zbl |
+|---|---|---|---|
+| trigonal | 1304 / 1299 / 1293 | 1299 ± 6 | 1304 ± 4 |
+| rocksalt (production, above) | | 1138 ± 6 | 1139 ± 5 |
+
+The trigonal phase superheats about 160 K further than rocksalt, as for nequip_no_zbl. The three potentials agree
+within 6 K. Carbon-containing trigonal cells were not run for this model.

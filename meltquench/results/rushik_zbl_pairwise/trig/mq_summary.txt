@@ -1,0 +1,14 @@
+run                  Tm_app    rho_l    rho_a       Tg  xfrac_a xfracGST_a   rmin_l   rmin_a  hold_ps
+x0_r1              1304.111      nan      nan      nan      nan        nan      nan      nan      nan
+x0_r2              1299.102      nan      nan      nan      nan        nan      nan      nan      nan
+x0_r3              1292.696      nan      nan      nan      nan        nan      nan      nan      nan
+
+closest approach per pair (A), liquid / glass; nan: pair absent
+run                      Ge-Ge       Ge-Sb       Ge-Te        Ge-C       Sb-Sb       Sb-Te        Sb-C       Te-Te        Te-C         C-C
+x0_r1                nan/nan     nan/nan     nan/nan     nan/nan     nan/nan     nan/nan     nan/nan     nan/nan     nan/nan     nan/nan  
+x0_r2                nan/nan     nan/nan     nan/nan     nan/nan     nan/nan     nan/nan     nan/nan     nan/nan     nan/nan     nan/nan  
+x0_r3                nan/nan     nan/nan     nan/nan     nan/nan     nan/nan     nan/nan     nan/nan     nan/nan     nan/nan     nan/nan  
+
+mean +- sample std (ddof = 1) over replicas
+x0            n=3  1298.636      nan      nan      nan      nan        nan      nan      nan      nan
+                      5.721      nan      nan      nan      nan        nan      nan      nan      nan
