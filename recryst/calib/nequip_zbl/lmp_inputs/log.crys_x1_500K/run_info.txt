@@ -1,0 +1,10 @@
+date        2026-11-25 15:51:57 EST
+host        gilbreth-n000
+slurm_job   12548622 (array 12547982_7)
+git_commit  c8afc394b4c20d897cfa66082cbd21894874f588 (0 modified tracked files outside tests/)
+MODEL_ID    nequip_zbl
+model       /scratch/gilbreth/rapplet/cgst_allegro_sims/models/nequip_zbl.N.nequip.pt2 sha256 52b0f926eabda7432706d43e905fc9dec999872af74b862bc3d5acf6220722a0
+container   /depot/prism/data/rushik/lammps_wallegro/lammps_debug.sif
+ngpu        2
+input       /scratch/gilbreth/rapplet/cgst_allegro_sims/recryst/calib/in.calib
+workdir     /scratch/gilbreth/rapplet/cgst_allegro_sims/recryst/calib/nequip_zbl

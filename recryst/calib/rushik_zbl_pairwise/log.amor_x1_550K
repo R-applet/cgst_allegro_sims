@@ -1,0 +1,288 @@
+LAMMPS (30 Mar 2026)
+KOKKOS mode with Kokkos version 5.0.2 is enabled
+  using double precision
+  using view layout = legacy
+  will use up to 2 GPU(s) per node
+WARNING: Turning off GPU-aware MPI since it is not detected, use '-pk kokkos gpu/aware on' to override (src/KOKKOS/kokkos.cpp:361)
+  using 1 OpenMP thread(s) per MPI task
+package kokkos
+package kokkos newton on neigh half
+# Crystallinity calibration: sample a reference state at temperature T for calibrate.py.
+#   src -> minimize (crystal only) -> NPT iso 0 bar at T: 10 ps equilibration, then 10 ps dumped every 0.5 ps
+# Reference states (calib/submit.sh): rocksalt x0..x5 crystals (structures/<SIZE>, as the glasses) and the 10 K/ps amorphous samples,
+# each at 300, 500, 550, 600, 650 and 700 K (including the planned anneal temperatures). Short enough that the
+# amorphous sample does not crystallize.
+# Variables: src (data file), T (K), tag (output prefix), seed, root, dt, minimize (0|1), model (required; as in
+#   meltquench)
+# Output: <tag>.lammpstrj.gz (id type x y z), <tag>.dat (thermo; columns in common/in.analysis)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+
+variable        minimize  index 0
+variable        out       index ${tag}
+variable        out       index amor_x1_550K
+variable        thermo_ps index 1.0
+variable        nps       equal round(1.0/${dt})
+variable        nps       equal round(1.0/0.002)
+
+read_data       ${src}
+read_data       /scratch/gilbreth/rapplet/cgst_allegro_sims/meltquench/runs/rushik_zbl_pairwise/x1_q10_r1/amorphous_300K.data
+Reading data file ...
+  orthogonal box = (-0.002980456 -0.002980456 -0.002980456) to (96.48298 96.48298 96.48298)
+  1 by 1 by 2 MPI processor grid
+  reading atoms ...
+  29824 atoms
+  reading velocities ...
+  29824 velocities
+  read_data CPU = 0.805 seconds
+include         ${root}/common/in.potential
+include         /scratch/gilbreth/rapplet/cgst_allegro_sims/common/in.potential
+# Shared potential, neighbor and group setup for every run in this project.
+# Include after read_data / read_restart. Caller must define:
+#   model   path to the compiled Allegro model (models/$MODEL_ID[.G|.N|.K].nequip.pt2, from common/defaults.sh)
+#   dt      timestep in ps (production value: DT in common/model.sh, per model from tests/dt, test 1c)
+# Type order is fixed by the model: 1 Ge, 2 Sb, 3 Te, 4 C (type 4 exists even when there is no C).
+
+newton          on
+
+pair_style      allegro
+pair_coeff      * * ${model} Ge Sb Te C     # model cutoff 6.0 A
+pair_coeff      * * /scratch/gilbreth/rapplet/cgst_allegro_sims/models/rushik_zbl_pairwise.N.nequip.pt2 Ge Sb Te C     
+
+neighbor        1.0 bin
+neigh_modify    delay 0 every 1 check yes
+comm_modify     cutoff 7.5                  # ghost shell >= 6.0 A RDF range + 1.0 A skin
+
+group           Ge type 1
+6528 atoms in group Ge
+group           Sb type 2
+6592 atoms in group Sb
+group           Te type 3
+16384 atoms in group Te
+group           C  type 4
+320 atoms in group C
+group           GST type 1 2 3              # the lattice-forming species (xfracGST, common/in.analysis)
+29504 atoms in group GST
+variable        nC equal count(C)
+
+timestep        ${dt}
+timestep        0.002
+if "${minimize} == 1" then "minimize 1.0e-6 1.0e-8 1000 10000" "reset_timestep 0"
+include         ${root}/common/in.analysis
+include         /scratch/gilbreth/rapplet/cgst_allegro_sims/common/in.analysis
+# Shared on-the-fly analysis: thermodynamics, per-species MSD and crystallinity, written every thermo_ps.
+# Include after common/in.potential. Caller must define:
+#   out        prefix for output files (writes ${out}.dat)
+#   thermo_ps  output interval in ps (1.0 in production)
+# Optional overrides (-var or set before the include), defaults below:
+#   q_rc q_thr q_nmin   crystallinity criterion; calibrated in recryst/calib (see recryst/README.md)
+#   dat_mode            file (default: start ${out}.dat afresh) | append (continue it, e.g. after a restart)
+#
+# Columns of ${out}.dat:
+#   step time_ps T_K P_bar V_A3_per_atom rho_gcc PE_eV_per_atom H_eV_per_atom
+#   msdGe msdSb msdTe msdC (A^2, centre-of-mass corrected, reference = positions when this file is included)
+#   xfrac (fraction of all atoms classed crystalline), xfracGST (the same over Ge, Sb and Te only)
+# xfracGST is the measure for crystallization (recryst/): even on rocksalt sites C scores crystalline far less often
+# than Ge/Sb/Te (minimized x10 rocksalt: C 0.55, Ge/Sb/Te 0.98), and a growing crystal is expected to reject much of
+# the C, so counting C would lower the crystalline ceiling with C content and bias any fixed threshold.
+# MSD references reset when the include runs again (e.g. in a job restarted from a restart file).
+# Coordination numbers are not computed here: a single coord/atom cutoff cannot serve both C-X (~2 A) and
+# Ge/Sb-Te (~3 A) bonds. They come afterwards, with fixed per-pair bond cutoffs: averages from the running-
+# coordination columns of common/in.rdf (analysis/mq_summary.py), per-atom values from the trajectory
+# (analysis/mq_structure.py). coord/atom is used here only for the Q4 crystal-like bond count.
+
+variable        nthermo equal round(${thermo_ps}/${dt})
+variable        nthermo equal round(1.0/${dt})
+variable        nthermo equal round(1.0/0.002)
+variable        dat_mode index file
+
+# ---------- thermodynamics ----------
+compute         epot all pe
+compute         ekin all ke
+variable        Vat  equal vol/atoms
+variable        PEat equal c_epot/atoms
+# enthalpy per atom: E_pot + E_kin + P*V, with bar*A^3 -> eV (1 eV = 1602176.6 bar*A^3)
+variable        Hat  equal (c_epot+c_ekin+press*vol/1602176.6)/atoms
+
+# ---------- per-species MSD (msd on an empty group divides by zero, so C is guarded) ----------
+compute         msdGe Ge msd com yes
+compute         msdSb Sb msd com yes
+compute         msdTe Te msd com yes
+if "${nC} > 0" then    "compute     msdC C msd com yes"    "variable    msdC equal c_msdC[4]" else    "variable    msdC equal 0.0"
+compute     msdC C msd com yes
+variable    msdC equal c_msdC[4]
+
+# ---------- crystallinity: Q4 bond-order connections (ten Wolde-style) ----------
+# q4 uses all neighbours within q_rc, which sits between the rocksalt first shell (~2.9-3.4 A, Peierls-split)
+# and second shell (~4.3 A). A bond i-j is crystal-like if the normalized q4(i).q4(j) > q_thr; an atom is
+# crystalline with >= q_nmin crystal-like bonds. coord/atom orientorder reuses the q4 compute's cutoff.
+variable        q_rc   index 3.6
+variable        q_thr  index 0.5
+variable        q_nmin index 4
+compute         q4 all orientorder/atom degrees 1 4 nnn NULL cutoff ${q_rc} components 4
+compute         q4 all orientorder/atom degrees 1 4 nnn NULL cutoff 3.6 components 4
+compute         ncb all coord/atom orientorder q4 ${q_thr}
+compute         ncb all coord/atom orientorder q4 0.5
+variable        xtal atom c_ncb>=${q_nmin}
+variable        xtal atom c_ncb>=4
+compute         nxtal all reduce sum v_xtal
+variable        xfrac equal c_nxtal/atoms
+compute         nxtalGST GST reduce sum v_xtal
+variable        xfracGST equal c_nxtalGST/count(GST)
+
+# ---------- output ----------
+thermo_style    custom step time temp press vol v_Vat density v_PEat v_Hat                 c_msdGe[4] c_msdSb[4] c_msdTe[4] v_msdC v_xfrac v_xfracGST
+thermo_modify   flush yes
+thermo          ${nthermo}
+thermo          500
+
+fix             log all print ${nthermo}                 "$(step) $(time) $(temp) $(press) $(v_Vat) $(density) $(v_PEat) $(v_Hat) $(c_msdGe[4]) $(c_msdSb[4]) $(c_msdTe[4]) $(v_msdC) $(v_xfrac) $(v_xfracGST)"                 ${dat_mode} ${out}.dat screen no                 title "step time_ps T_K P_bar V_A3_per_atom rho_gcc PE_eV_per_atom H_eV_per_atom msdGe msdSb msdTe msdC xfrac xfracGST"
+fix             log all print 500                 "$(step) $(time) $(temp) $(press) $(v_Vat) $(density) $(v_PEat) $(v_Hat) $(c_msdGe[4]) $(c_msdSb[4]) $(c_msdTe[4]) $(v_msdC) $(v_xfrac) $(v_xfracGST)"                 ${dat_mode} ${out}.dat screen no                 title "step time_ps T_K P_bar V_A3_per_atom rho_gcc PE_eV_per_atom H_eV_per_atom msdGe msdSb msdTe msdC xfrac xfracGST"
+fix             log all print 500                 "$(step) $(time) $(temp) $(press) $(v_Vat) $(density) $(v_PEat) $(v_Hat) $(c_msdGe[4]) $(c_msdSb[4]) $(c_msdTe[4]) $(v_msdC) $(v_xfrac) $(v_xfracGST)"                 file ${out}.dat screen no                 title "step time_ps T_K P_bar V_A3_per_atom rho_gcc PE_eV_per_atom H_eV_per_atom msdGe msdSb msdTe msdC xfrac xfracGST"
+fix             log all print 500                 "$(step) $(time) $(temp) $(press) $(v_Vat) $(density) $(v_PEat) $(v_Hat) $(c_msdGe[4]) $(c_msdSb[4]) $(c_msdTe[4]) $(v_msdC) $(v_xfrac) $(v_xfracGST)"                 file amor_x1_550K.dat screen no                 title "step time_ps T_K P_bar V_A3_per_atom rho_gcc PE_eV_per_atom H_eV_per_atom msdGe msdSb msdTe msdC xfrac xfracGST"
+
+velocity        all create ${T} ${seed} mom yes rot yes dist gaussian
+velocity        all create 550 ${seed} mom yes rot yes dist gaussian
+velocity        all create 550 1320297 mom yes rot yes dist gaussian
+fix             npt all npt temp ${T} ${T} $(100*dt) iso 0.0 0.0 $(1000*dt)
+fix             npt all npt temp 550 ${T} $(100*dt) iso 0.0 0.0 $(1000*dt)
+fix             npt all npt temp 550 550 $(100*dt) iso 0.0 0.0 $(1000*dt)
+fix             npt all npt temp 550 550 0.2000000000000000111 iso 0.0 0.0 $(1000*dt)
+fix             npt all npt temp 550 550 0.2000000000000000111 iso 0.0 0.0 2
+run             $(10*v_nps)
+run             5000
+
+CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE
+
+Your simulation uses code contributions which should be cited:
+
+- KOKKOS package: https://doi.org/10.1145/3731599.3767498
+
+@inproceedings{Johansson25,
+ author = {A. Johansson and E. Weinberg and C. Trott and M. McCarthy and S. Moore},
+ title = {{LAMMPS-KOKKOS}: {P}erformance Portable Molecular Dynamics Across Exascale Architectures},
+ year = 2025,
+ booktitle = {Proceedings of the SC '25 Workshops of the International Conference for High Performance Computing,
+  Networking, Storage and Analysis},
+ pages = {1217–1232},
+}
+
+CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE
+
+Neighbor list info ...
+  update: every = 1 steps, delay = 0 steps, check = yes
+  max neighbors/atom: 2000, page size: 100000
+  master list distance cutoff = 7
+  ghost atom cutoff = 7.5
+  binsize = 7, bins = 14 14 14
+  3 neighbor lists, perpetual/occasional/extra = 1 2 0
+  (1) pair allegro/kk, perpetual
+      attributes: full, newton on, kokkos_device
+      pair build: full/bin/kk/device
+      stencil: full/bin/3d
+      bin: kk/device
+  (2) compute orientorder/atom/kk, occasional, copy from (1)
+      attributes: full, newton on, kokkos_device
+      pair build: copy/kk/device
+      stencil: none
+      bin: none
+  (3) compute coord/atom/kk, occasional, copy from (1)
+      attributes: full, newton on, kokkos_device
+      pair build: copy/kk/device
+      stencil: none
+      bin: none
+WARNING: Fix STORE/ATOM not (yet) compatible with Kokkos sorting on device (src/KOKKOS/atom_kokkos.cpp:219)
+WARNING: Fix with atom-based arrays not (yet) compatible with Kokkos sorting on device, switching to legacy host sorting (src/KOKKOS/atom_kokkos.cpp:225)
+Per MPI rank memory allocation (min/avg/max) = 16.48 | 16.48 | 16.48 Mbytes
+   Step          Time           Temp          Press          Volume         v_Vat         Density         v_PEat         v_Hat        c_msdGe[4]     c_msdSb[4]     c_msdTe[4]       v_msdC        v_xfrac       v_xfracGST  
+         0   0              550            1016.3292      898239.98      30.118025      6.2322204     -0.098471683   -0.0082758344   0              0              0              0              0.13831143     0.13743899   
+       500   1              498.1014       126.15676      907536.15      30.429726      6.1683819     -0.06595789     0.000820673    0.38887841     0.39796935     0.33780674     0.20291386     0.12899008     0.12866052   
+      1000   2              557.19595      4.2619963      910786.47      30.53871       6.1463688     -0.053655673    0.018446378    0.56162488     0.54867556     0.46200935     0.27975245     0.12225054     0.1217801    
+      1500   3              543.38743      18.995438      909309.34      30.489181      6.1563533     -0.053995327    0.016602136    0.62586815     0.5994452      0.49631981     0.30279111     0.12526824     0.12483053   
+      2000   4              546.86305     -95.430819      910610.06      30.532794      6.1475595     -0.052898258    0.015968336    0.7076476      0.67214934     0.56130256     0.31833611     0.12389351     0.12357646   
+      2500   5              554.21549     -357.30167      911016.01      30.546406      6.1448201     -0.052490905    0.012332508    0.7851159      0.73154255     0.60548961     0.35289307     0.1219823      0.12201735   
+      3000   6              550.55655      3.5632668      910166.47      30.517921      6.1505556     -0.052459358    0.018771148    0.86532117     0.81079312     0.65676195     0.35974375     0.12379292     0.12306806   
+      3500   7              553.16517     -188.47322      910368.52      30.524696      6.1491906     -0.052100838    0.01580818     0.94535363     0.87831268     0.71567178     0.3990155      0.12181465     0.12127169   
+      4000   8              553.21102      124.86058      910079.06      30.51499       6.1511464     -0.051351614    0.022532215    1.0508342      0.98740156     0.77467822     0.42918434     0.11946754     0.11917028   
+      4500   9              548.99016     -108.20829      910498.63      30.529058      6.1483119     -0.051175272    0.017723014    1.1439332      1.0558819      0.84407995     0.44938451     0.1175228      0.1168994    
+      5000   10             548.15782      209.93701      909725.53      30.503136      6.1535368     -0.050443144    0.024406338    1.2298189      1.1520806      0.89617105     0.455806       0.12211642     0.12194957   
+Loop time of 285.265 on 2 procs for 5000 steps with 29824 atoms
+
+Performance: 3.029 ns/day, 7.924 hours/ns, 17.528 timesteps/s, 522.742 katom-step/s
+99.6% CPU use with 2 MPI tasks x 1 OpenMP threads
+
+MPI task timing breakdown:
+Section |  min time  |  avg time  |  max time  |%varavg| %total
+---------------------------------------------------------------
+Pair    | 275.01     | 275.39     | 275.77     |   2.3 | 96.54
+Neigh   | 0.23321    | 0.27663    | 0.32006    |   8.3 |  0.10
+Comm    | 5.813      | 6.3239     | 6.8348     |  20.3 |  2.22
+Output  | 0.084588   | 0.084729   | 0.084871   |   0.0 |  0.03
+Modify  | 2.5547     | 2.5743     | 2.5939     |   1.2 |  0.90
+Other   |            | 0.6126     |            |       |  0.21
+
+Nlocal:          14912 ave       14923 max       14901 min
+Histogram: 1 0 0 0 0 0 0 0 0 1
+Nghost:        11141.5 ave       11157 max       11126 min
+Histogram: 1 0 0 0 0 0 0 0 0 1
+Neighs:              0 ave           0 max           0 min
+Histogram: 2 0 0 0 0 0 0 0 0 0
+FullNghs:       707015 ave      707098 max      706932 min
+Histogram: 1 0 0 0 0 0 0 0 0 1
+
+Total # of neighbors = 1414030
+Ave neighs/atom = 47.412487
+Neighbor list builds = 352
+Dangerous builds = 0
+dump            traj all custom $(round(0.5*v_nps)) ${tag}.lammpstrj.gz id type x y z
+dump            traj all custom 250 ${tag}.lammpstrj.gz id type x y z
+dump            traj all custom 250 amor_x1_550K.lammpstrj.gz id type x y z
+dump_modify     traj sort id element Ge Sb Te C
+run             $(10*v_nps)
+run             5000
+WARNING: Fix STORE/ATOM not (yet) compatible with Kokkos sorting on device (src/KOKKOS/atom_kokkos.cpp:219)
+WARNING: Fix with atom-based arrays not (yet) compatible with Kokkos sorting on device, switching to legacy host sorting (src/KOKKOS/atom_kokkos.cpp:225)
+Per MPI rank memory allocation (min/avg/max) = 16.49 | 16.49 | 16.49 Mbytes
+   Step          Time           Temp          Press          Volume         v_Vat         Density         v_PEat         v_Hat        c_msdGe[4]     c_msdSb[4]     c_msdTe[4]       v_msdC        v_xfrac       v_xfracGST  
+      5000   10             548.15782      209.93701      909725.53      30.503136      6.1535368     -0.050443144    0.024406338    1.2298189      1.1520806      0.89617105     0.455806       0.1219823      0.12181399   
+      5500   11             549.07795     -157.10027      911379.57      30.558596      6.1423689     -0.050309873    0.017665242    1.3473978      1.283229       0.97435036     0.46692303     0.1205405      0.12001762   
+      6000   12             556.42725     -204.24144      910977.55      30.545116      6.1450796     -0.050497977    0.017529664    1.4316872      1.3442445      1.0415897      0.50544656     0.12305526     0.12262744   
+      6500   13             550.18823     -105.28757      910677.45      30.535054      6.1471046     -0.050964939    0.018143465    1.5081692      1.4331931      1.0872666      0.52974474     0.1181934      0.11795011   
+      7000   14             549.80113     -422.77821      910978.55      30.54515       6.1450728     -0.050961543    0.012043273    1.5772212      1.5030467      1.1441271      0.53258996     0.12208289     0.12208514   
+      7500   15             552.92602     -212.66293      910662.52      30.534553      6.1472054     -0.050648863    0.016767072    1.6988208      1.60914        1.2203929      0.56350153     0.12288761     0.1228647    
+      8000   16             550.1481      -336.28933      911395.03      30.559114      6.1422647     -0.050290303    0.014405322    1.8284345      1.7196376      1.3012137      0.69240042     0.12191524     0.12184789   
+      8500   17             548.42272      440.11329      910237.08      30.520288      6.1500786     -0.050994136    0.028276523    1.9032724      1.7729894      1.3544454      0.68843278     0.12352468     0.1228647    
+      9000   18             553.05859     -124.15119      911098.44      30.54917       6.1442642     -0.051263839    0.017854971    2.0265653      1.8454886      1.4416177      0.72114631     0.1236588      0.1233731    
+      9500   19             550.65579      86.126487      909611.37      30.499308      6.1543091     -0.051179321    0.021635659    2.1367594      1.9026138      1.4794703      0.7276468      0.12412822     0.12381372   
+     10000   20             547.25815      130.96789      910580.96      30.531819      6.147756      -0.050498501    0.02273358     2.2428283      1.9870265      1.5357831      0.82780729     0.12318938     0.12296638   
+Loop time of 286.686 on 2 procs for 5000 steps with 29824 atoms
+
+Performance: 3.014 ns/day, 7.964 hours/ns, 17.441 timesteps/s, 520.150 katom-step/s
+99.3% CPU use with 2 MPI tasks x 1 OpenMP threads
+
+MPI task timing breakdown:
+Section |  min time  |  avg time  |  max time  |%varavg| %total
+---------------------------------------------------------------
+Pair    | 275.11     | 275.31     | 275.5      |   1.2 | 96.03
+Neigh   | 0.23394    | 0.28179    | 0.32963    |   9.0 |  0.10
+Comm    | 5.8063     | 6.1402     | 6.474      |  13.5 |  2.14
+Output  | 0.97267    | 1.3685     | 1.7643     |  33.8 |  0.48
+Modify  | 2.5499     | 2.9489     | 3.3479     |  23.2 |  1.03
+Other   |            | 0.639      |            |       |  0.22
+
+Nlocal:          14912 ave       14927 max       14897 min
+Histogram: 1 0 0 0 0 0 0 0 0 1
+Nghost:        11163.5 ave       11173 max       11154 min
+Histogram: 1 0 0 0 0 0 0 0 0 1
+Neighs:              0 ave           0 max           0 min
+Histogram: 2 0 0 0 0 0 0 0 0 0
+FullNghs:       705988 ave      706622 max      705354 min
+Histogram: 1 0 0 0 0 0 0 0 0 1
+
+Total # of neighbors = 1411976
+Ave neighs/atom = 47.343616
+Neighbor list builds = 367
+Dangerous builds = 0
+Total wall time: 0:09:34

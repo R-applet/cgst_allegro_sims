@@ -1,0 +1,83 @@
+best: q_rc 3.9  q_thr 0.6  q_nmin 4  (crystal min 0.804, amorphous max 0.087)
+  crystal   crys_x0_300K.lammpstrj.gz                xfracGST 0.956
+  crystal   crys_x0_500K.lammpstrj.gz                xfracGST 0.956
+  crystal   crys_x0_550K.lammpstrj.gz                xfracGST 0.955
+  crystal   crys_x0_600K.lammpstrj.gz                xfracGST 0.954
+  crystal   crys_x0_650K.lammpstrj.gz                xfracGST 0.952
+  crystal   crys_x0_700K.lammpstrj.gz                xfracGST 0.949
+  crystal   crys_x1_300K.lammpstrj.gz                xfracGST 0.964
+  crystal   crys_x1_500K.lammpstrj.gz                xfracGST 0.957
+  crystal   crys_x1_550K.lammpstrj.gz                xfracGST 0.955
+  crystal   crys_x1_600K.lammpstrj.gz                xfracGST 0.949
+  crystal   crys_x1_650K.lammpstrj.gz                xfracGST 0.945
+  crystal   crys_x1_700K.lammpstrj.gz                xfracGST 0.940
+  crystal   crys_x2p5_300K.lammpstrj.gz              xfracGST 0.951
+  crystal   crys_x2p5_500K.lammpstrj.gz              xfracGST 0.934
+  crystal   crys_x2p5_550K.lammpstrj.gz              xfracGST 0.925
+  crystal   crys_x2p5_600K.lammpstrj.gz              xfracGST 0.918
+  crystal   crys_x2p5_650K.lammpstrj.gz              xfracGST 0.908
+  crystal   crys_x2p5_700K.lammpstrj.gz              xfracGST 0.899
+  crystal   crys_x5_300K.lammpstrj.gz                xfracGST 0.909
+  crystal   crys_x5_500K.lammpstrj.gz                xfracGST 0.864
+  crystal   crys_x5_550K.lammpstrj.gz                xfracGST 0.853
+  crystal   crys_x5_600K.lammpstrj.gz                xfracGST 0.835
+  crystal   crys_x5_650K.lammpstrj.gz                xfracGST 0.822
+  crystal   crys_x5_700K.lammpstrj.gz                xfracGST 0.804
+  amorphous amor_x0_300K.lammpstrj.gz                xfracGST 0.087
+  amorphous amor_x0_500K.lammpstrj.gz                xfracGST 0.080
+  amorphous amor_x0_550K.lammpstrj.gz                xfracGST 0.077
+  amorphous amor_x0_600K.lammpstrj.gz                xfracGST 0.075
+  amorphous amor_x0_650K.lammpstrj.gz                xfracGST 0.060
+  amorphous amor_x0_700K.lammpstrj.gz                xfracGST 0.039
+  amorphous amor_x10_300K.lammpstrj.gz               xfracGST 0.078
+  amorphous amor_x10_500K.lammpstrj.gz               xfracGST 0.070
+  amorphous amor_x10_550K.lammpstrj.gz               xfracGST 0.065
+  amorphous amor_x10_600K.lammpstrj.gz               xfracGST 0.063
+  amorphous amor_x10_650K.lammpstrj.gz               xfracGST 0.053
+  amorphous amor_x10_700K.lammpstrj.gz               xfracGST 0.045
+  amorphous amor_x1_300K.lammpstrj.gz                xfracGST 0.082
+  amorphous amor_x1_500K.lammpstrj.gz                xfracGST 0.075
+  amorphous amor_x1_550K.lammpstrj.gz                xfracGST 0.068
+  amorphous amor_x1_600K.lammpstrj.gz                xfracGST 0.067
+  amorphous amor_x1_650K.lammpstrj.gz                xfracGST 0.054
+  amorphous amor_x1_700K.lammpstrj.gz                xfracGST 0.037
+  amorphous amor_x2p5_300K.lammpstrj.gz              xfracGST 0.073
+  amorphous amor_x2p5_500K.lammpstrj.gz              xfracGST 0.066
+  amorphous amor_x2p5_550K.lammpstrj.gz              xfracGST 0.067
+  amorphous amor_x2p5_600K.lammpstrj.gz              xfracGST 0.056
+  amorphous amor_x2p5_650K.lammpstrj.gz              xfracGST 0.047
+  amorphous amor_x2p5_700K.lammpstrj.gz              xfracGST 0.035
+  amorphous amor_x5_300K.lammpstrj.gz                xfracGST 0.069
+  amorphous amor_x5_500K.lammpstrj.gz                xfracGST 0.064
+  amorphous amor_x5_550K.lammpstrj.gz                xfracGST 0.062
+  amorphous amor_x5_600K.lammpstrj.gz                xfracGST 0.057
+  amorphous amor_x5_650K.lammpstrj.gz                xfracGST 0.048
+  amorphous amor_x5_700K.lammpstrj.gz                xfracGST 0.035
+current default (3.6, 0.5, 4): crystal min 0.806, amorphous max 0.142
+suggested XSTOP at 300 K: 0.77  (0.85 x the lowest crystal-reference xfracGST, 0.909, x5)
+  --x-crystal at 300 K for recryst_summary.py, per composition (one call per composition): x0 0.956, x1 0.964, x2p5 0.951, x5 0.909; no crystal reference for x10 (x_c from the run's plateau, else XSTOP)
+suggested XSTOP at 500 K: 0.73  (0.85 x the lowest crystal-reference xfracGST, 0.864, x5)
+  --x-crystal at 500 K for recryst_summary.py, per composition (one call per composition): x0 0.956, x1 0.957, x2p5 0.934, x5 0.864; no crystal reference for x10 (x_c from the run's plateau, else XSTOP)
+suggested XSTOP at 550 K: 0.73  (0.85 x the lowest crystal-reference xfracGST, 0.853, x5)
+  --x-crystal at 550 K for recryst_summary.py, per composition (one call per composition): x0 0.955, x1 0.955, x2p5 0.925, x5 0.853; no crystal reference for x10 (x_c from the run's plateau, else XSTOP)
+suggested XSTOP at 600 K: 0.71  (0.85 x the lowest crystal-reference xfracGST, 0.835, x5)
+  --x-crystal at 600 K for recryst_summary.py, per composition (one call per composition): x0 0.954, x1 0.949, x2p5 0.918, x5 0.835; no crystal reference for x10 (x_c from the run's plateau, else XSTOP)
+suggested XSTOP at 650 K: 0.70  (0.85 x the lowest crystal-reference xfracGST, 0.822, x5)
+  --x-crystal at 650 K for recryst_summary.py, per composition (one call per composition): x0 0.952, x1 0.945, x2p5 0.908, x5 0.822; no crystal reference for x10 (x_c from the run's plateau, else XSTOP)
+suggested XSTOP at 700 K: 0.68  (0.85 x the lowest crystal-reference xfracGST, 0.804, x5)
+  --x-crystal at 700 K for recryst_summary.py, per composition (one call per composition): x0 0.949, x1 0.940, x2p5 0.899, x5 0.804; no crystal reference for x10 (x_c from the run's plateau, else XSTOP)
+largest crystalline Ge/Sb/Te cluster in the amorphous references, criterion (3.9, 0.6, 4):
+  suggested --nucleated-size at 300 K: 230  (2 x the largest glass cluster, 113; x0 95, x10 83, x1 109, x2p5 79, x5 113)
+  suggested --nucleated-size at 500 K: 220  (2 x the largest glass cluster, 110; x0 110, x10 63, x1 107, x2p5 67, x5 92)
+  suggested --nucleated-size at 550 K: 210  (2 x the largest glass cluster, 104; x0 104, x10 59, x1 100, x2p5 102, x5 85)
+  suggested --nucleated-size at 600 K: 220  (2 x the largest glass cluster, 108; x0 108, x10 52, x1 105, x2p5 50, x5 83)
+  suggested --nucleated-size at 650 K: 170  (2 x the largest glass cluster, 82; x0 54, x10 57, x1 82, x2p5 54, x5 65)
+  suggested --nucleated-size at 700 K: 150  (2 x the largest glass cluster, 71; x0 71, x10 41, x1 34, x2p5 45, x5 49)
+largest crystalline Ge/Sb/Te cluster in the amorphous references, criterion (3.6, 0.5, 4):
+  suggested --nucleated-size at 300 K: 440  (2 x the largest glass cluster, 216; x0 216, x10 117, x1 183, x2p5 134, x5 154)
+  suggested --nucleated-size at 500 K: 360  (2 x the largest glass cluster, 177; x0 166, x10 92, x1 177, x2p5 150, x5 152)
+  suggested --nucleated-size at 550 K: 350  (2 x the largest glass cluster, 171; x0 120, x10 121, x1 131, x2p5 171, x5 125)
+  suggested --nucleated-size at 600 K: 370  (2 x the largest glass cluster, 184; x0 130, x10 84, x1 184, x2p5 92, x5 103)
+  suggested --nucleated-size at 650 K: 240  (2 x the largest glass cluster, 118; x0 90, x10 57, x1 118, x2p5 102, x5 108)
+  suggested --nucleated-size at 700 K: 190  (2 x the largest glass cluster, 92; x0 92, x10 45, x1 51, x2p5 48, x5 70)
+wrote calib_scan.csv, calib.png

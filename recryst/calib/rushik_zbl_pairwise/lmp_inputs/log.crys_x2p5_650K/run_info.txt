@@ -1,0 +1,10 @@
+date        2026-11-25 18:13:15 EST
+host        gilbreth-n003
+slurm_job   12551215 (array 12547984_16)
+git_commit  c8afc394b4c20d897cfa66082cbd21894874f588 (0 modified tracked files outside tests/)
+MODEL_ID    rushik_zbl_pairwise
+model       /scratch/gilbreth/rapplet/cgst_allegro_sims/models/rushik_zbl_pairwise.N.nequip.pt2 sha256 d7f6582f15c70515d993a8bf740d47bf4eda24a274e0814772e483c47355209e
+container   /depot/prism/data/rushik/lammps_wallegro/lammps_debug.sif
+ngpu        2
+input       /scratch/gilbreth/rapplet/cgst_allegro_sims/recryst/calib/in.calib
+workdir     /scratch/gilbreth/rapplet/cgst_allegro_sims/recryst/calib/rushik_zbl_pairwise
