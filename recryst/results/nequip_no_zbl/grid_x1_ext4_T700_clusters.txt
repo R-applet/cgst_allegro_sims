@@ -1,0 +1,10 @@
+# MODEL_ID nequip_no_zbl, criterion 3.9/0.6/4, X_END 0.65 [x1], MAX_NS 4 (ext4)
+note: recryst/runs/nequip_no_zbl/anneal_x1_ext4_T700_r2/traj.25000.lammpstrj.gz is truncated (killed job); read up to its last complete frame
+note: recryst/runs/nequip_no_zbl/anneal_x1_ext4_T700_r3/traj.25000.lammpstrj.gz is truncated (killed job); read up to its last complete frame
+# MODEL_ID nequip_no_zbl; runs used: nozbl_paw
+# x_c: --x-end 0.65; clusters: criterion q_rc 3.9 q_thr 0.6 q_nmin 4, t_nuc at 120 atoms
+anneal_x1_ext4_T700_r1       t_nuc 3140  v_growth 7.579  single_grain 1  x_a 0.03584  x_c 0.65  x_c_from x-end  t_inc 3444  t50 3717  n_JMAK 0.9697  k_JMAK 0.002817  t_end 3828  xfrac_end 0.6466  sdev_base 0.1822  sdev_end 0.5542  sdev_z 4.603
+anneal_x1_ext4_T700_r2       t_nuc 2100  v_growth 7.62  single_grain 1  x_a 0.04104  x_c 0.65  x_c_from x-end  t_inc 2278  t50 2528  n_JMAK 0.9708  k_JMAK 0.003183  t_end 2648  xfrac_end 0.6445  sdev_base 0.1623  sdev_end 0.6315  sdev_z 3.642
+anneal_x1_ext4_T700_r3       t_nuc 3138  v_growth 7.939  single_grain 1  x_a 0.03843  x_c 0.65  x_c_from x-end  t_inc 3458  t50 3745  n_JMAK 0.9496  k_JMAK 0.002963  t_end 3864  xfrac_end 0.6446  sdev_base 0.1905  sdev_end 0.7902  sdev_z 3.779
+anneal_x1_ext4_T700          n=3 mean +- sample std: t_nuc 2793 +- 6e+02  v_growth 7.713 +- 0.2  single_grain 1 +- 0  x_a 0.03844 +- 0.0026  x_c 0.65 +- 0  t_inc 3060 +- 6.8e+02  t50 3330 +- 6.9e+02  n_JMAK 0.9634 +- 0.012  k_JMAK 0.002987 +- 0.00018  t_end 3447 +- 6.9e+02  xfrac_end 0.6452 +- 0.0012  sdev_base 0.1783 +- 0.014  sdev_end 0.6586 +- 0.12  sdev_z 4.008 +- 0.52
+anneal_x1_ext4_T700          nucleation: n_nucleated 3  n_runs 3  J_surv_per_m3_s 3.872e+32  J_surv_rel_err 0.5774  n_base 78  n_star nan  tau_J_ps nan  J_per_m3_s nan  n_replicas 3

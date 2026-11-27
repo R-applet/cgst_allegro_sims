@@ -1,0 +1,7 @@
+# MODEL_ID nequip_no_zbl, criterion 3.9/0.6/4, XSTOP 0.65, X_END 0.65 [x1], BARO aniso, MAX_NS 4 (ext4: the 2 ns T700 runs continued to 4 ns)
+# MODEL_ID nequip_no_zbl; runs used: nozbl_paw
+# x_c: --x-end 0.65
+anneal_x1_ext4_T700_r1       x_a 0.03584  x_c 0.65  x_c_from x-end  t_inc 3444  t50 3717  n_JMAK 0.9697  k_JMAK 0.002817  t_end 3828  xfrac_end 0.6466  sdev_base 0.1822  sdev_end 0.5542  sdev_z 4.603
+anneal_x1_ext4_T700_r2       x_a 0.04104  x_c 0.65  x_c_from x-end  t_inc 2278  t50 2528  n_JMAK 0.9708  k_JMAK 0.003183  t_end 2648  xfrac_end 0.6445  sdev_base 0.1623  sdev_end 0.6315  sdev_z 3.642
+anneal_x1_ext4_T700_r3       x_a 0.03843  x_c 0.65  x_c_from x-end  t_inc 3458  t50 3745  n_JMAK 0.9496  k_JMAK 0.002963  t_end 3864  xfrac_end 0.6446  sdev_base 0.1905  sdev_end 0.7902  sdev_z 3.779
+anneal_x1_ext4_T700          n=3 mean +- sample std: x_a 0.03844 +- 0.0026  x_c 0.65 +- 0  t_inc 3060 +- 6.8e+02  t50 3330 +- 6.9e+02  n_JMAK 0.9634 +- 0.012  k_JMAK 0.002987 +- 0.00018  t_end 3447 +- 6.9e+02  xfrac_end 0.6452 +- 0.0012  sdev_base 0.1783 +- 0.014  sdev_end 0.6586 +- 0.12  sdev_z 4.008 +- 0.52
