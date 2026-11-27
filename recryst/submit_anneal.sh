@@ -35,11 +35,11 @@ set -euo pipefail
 cd $SLURM_SUBMIT_DIR
 ROOT=$(realpath ..)
 TA=${TA:?set TA (K)}
-NREP=${NREP:-3}
+r=${NREP:-}                                 # read before the params, which set NREP=3 (else an export is ignored)
 m=${MAX_NS:-}; x=${XSTOP:-}
 source $ROOT/common/defaults.sh             # DT (same as the melt-quench), MODEL_ID, MODEL (per node type)
 source $ROOT/recryst/params/$MODEL_ID.sh         # MAX_NS, XSTOP, BARO, QRATE, Q_VARS (calibrated criterion)
-MAX_NS=${m:-$MAX_NS}; XSTOP=${x:-$XSTOP}
+MAX_NS=${m:-$MAX_NS}; XSTOP=${x:-$XSTOP}; NREP=${r:-${NREP:-3}}
 [ "$BARO" = "${BARO_DEFAULT:-$BARO}" ] || [ -n "${TAG:-}" ] || {   # a non-default barostat needs its own run directories
     echo "BARO=$BARO differs from the params default ${BARO_DEFAULT:-}: set TAG (RUNTAG in submit_grid.sh)" >&2; exit 1; }
 [ -z "${NGPU:-}" ] || [ "$SLURM_NTASKS" = "$NGPU" ] || {
