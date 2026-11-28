@@ -1,0 +1,10 @@
+# MODEL_ID nequip_no_zbl, criterion 3.9/0.6/4, XSTOP 0.65, X_END 0.65, BARO aniso, MAX_NS 2; r1-r3 = grid runs, r4-r6 = extra replicas (2026-11-27, glasses of r1-r3 reused, new seeds)
+# MODEL_ID nequip_no_zbl; runs used: nequip_no_zbl, nozbl_paw
+# x_c: --x-end 0.65
+anneal_x0_T700_r1            x_a 0.04453  x_c 0.65  x_c_from x-end  t_inc nan  t50 nan  n_JMAK nan  k_JMAK nan  t_end 2000  xfrac_end 0.03029  sdev_base 0.1896  sdev_end 0.1474  sdev_z -1.669
+anneal_x0_T700_r2            x_a 0.04335  x_c 0.65  x_c_from x-end  t_inc nan  t50 nan  n_JMAK nan  k_JMAK nan  t_end 2000  xfrac_end 0.03175  sdev_base 0.1719  sdev_end 0.199  sdev_z 0.9186
+anneal_x0_T700_r3            x_a 0.04841  x_c 0.65  x_c_from x-end  t_inc 477  t50 659  n_JMAK 0.9602  k_JMAK 0.004451  t_end 737  xfrac_end 0.6426  sdev_base 0.167  sdev_end 0.2881  sdev_z 2.79
+anneal_x0_T700_r4            x_a 0.04506  x_c 0.65  x_c_from x-end  t_inc 849  t50 1025  n_JMAK 0.9834  k_JMAK 0.004097  t_end 1108  xfrac_end 0.6459  sdev_base 0.1707  sdev_end 0.5551  sdev_z 2.236
+anneal_x0_T700_r5            x_a 0.04241  x_c 0.65  x_c_from x-end  t_inc nan  t50 nan  n_JMAK nan  k_JMAK nan  t_end 2000  xfrac_end 0.02889  sdev_base 0.1559  sdev_end 0.1993  sdev_z 1.739
+anneal_x0_T700_r6            x_a 0.0445  x_c 0.65  x_c_from x-end  t_inc nan  t50 nan  n_JMAK nan  k_JMAK nan  t_end 2000  xfrac_end 0.03041  sdev_base 0.182  sdev_end 0.1632  sdev_z -0.994
+anneal_x0_T700               n=6 mean +- sample std: x_a 0.04471 +- 0.0021  x_c 0.65 +- 0  t_inc 663 +- 2.6e+02  t50 842 +- 2.6e+02  n_JMAK 0.9718 +- 0.016  k_JMAK 0.004274 +- 0.00025  t_end 1641 +- 5.7e+02  xfrac_end 0.235 +- 0.32  sdev_base 0.1728 +- 0.012  sdev_end 0.2587 +- 0.15  sdev_z 0.8365 +- 1.8

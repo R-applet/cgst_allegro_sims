@@ -1,0 +1,11 @@
+# as grid_x0_T700_n6.txt, with clusters
+# MODEL_ID nequip_no_zbl; runs used: nequip_no_zbl, nozbl_paw
+# x_c: --x-end 0.65; clusters: criterion q_rc 3.9 q_thr 0.6 q_nmin 4, t_nuc at 120 atoms
+anneal_x0_T700_r1            t_nuc nan  v_growth nan  single_grain nan  x_a 0.04453  x_c 0.65  x_c_from x-end  t_inc nan  t50 nan  n_JMAK nan  k_JMAK nan  t_end 2000  xfrac_end 0.03029  sdev_base 0.1896  sdev_end 0.1474  sdev_z -1.669
+anneal_x0_T700_r2            t_nuc 1970  v_growth nan  single_grain nan  x_a 0.04335  x_c 0.65  x_c_from x-end  t_inc nan  t50 nan  n_JMAK nan  k_JMAK nan  t_end 2000  xfrac_end 0.03175  sdev_base 0.1719  sdev_end 0.199  sdev_z 0.9186
+anneal_x0_T700_r3            t_nuc 214  v_growth 10.3  single_grain 1  x_a 0.04841  x_c 0.65  x_c_from x-end  t_inc 477  t50 659  n_JMAK 0.9602  k_JMAK 0.004451  t_end 737  xfrac_end 0.6426  sdev_base 0.167  sdev_end 0.2881  sdev_z 2.79
+anneal_x0_T700_r4            t_nuc 574  v_growth 12.26  single_grain 1  x_a 0.04506  x_c 0.65  x_c_from x-end  t_inc 849  t50 1025  n_JMAK 0.9834  k_JMAK 0.004097  t_end 1108  xfrac_end 0.6459  sdev_base 0.1707  sdev_end 0.5551  sdev_z 2.236
+anneal_x0_T700_r5            t_nuc nan  v_growth nan  single_grain nan  x_a 0.04241  x_c 0.65  x_c_from x-end  t_inc nan  t50 nan  n_JMAK nan  k_JMAK nan  t_end 2000  xfrac_end 0.02889  sdev_base 0.1559  sdev_end 0.1993  sdev_z 1.739
+anneal_x0_T700_r6            t_nuc nan  v_growth nan  single_grain nan  x_a 0.0445  x_c 0.65  x_c_from x-end  t_inc nan  t50 nan  n_JMAK nan  k_JMAK nan  t_end 2000  xfrac_end 0.03041  sdev_base 0.182  sdev_end 0.1632  sdev_z -0.994
+anneal_x0_T700               n=6 mean +- sample std: t_nuc 919.3 +- 9.3e+02  v_growth 11.28 +- 1.4  single_grain 1 +- 0  x_a 0.04471 +- 0.0021  x_c 0.65 +- 0  t_inc 663 +- 2.6e+02  t50 842 +- 2.6e+02  n_JMAK 0.9718 +- 0.016  k_JMAK 0.004274 +- 0.00025  t_end 1641 +- 5.7e+02  xfrac_end 0.235 +- 0.32  sdev_base 0.1728 +- 0.012  sdev_end 0.2587 +- 0.15  sdev_z 0.8365 +- 1.8
+anneal_x0_T700               nucleation: n_nucleated 3  n_runs 6  J_surv_per_m3_s 3.71e+32  J_surv_rel_err 0.5774  n_base 105  n_star nan  tau_J_ps nan  J_per_m3_s nan  n_replicas 6

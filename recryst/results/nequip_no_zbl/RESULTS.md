@@ -9,8 +9,9 @@ Ta 500–700 K (50 K steps) × 3 replicas = 75 runs, `BARO=aniso`, hold ≤ 2 ns
 ## 1. Verdicts and nucleation
 
 All 75 runs finished. Every (composition, Ta) is USABLE except 700 K for x1, x2p5, x5 and x10 (TOO COLD: no
-nucleus in 2 ns). At 700 K, x0 nucleated in 2 of 3 runs. So the common homogeneous window within 2 ns is 500–650 K.
-Section 4 extends the 700 K runs of x1 and x2p5 to 4 ns: x1 nucleates there, x2p5 does not.
+nucleus in 2 ns). At 700 K, x0 nucleated in 2 of 3 runs (3 of 6 with the extra replicas of section 4). So the common homogeneous
+window within 2 ns is 500–650 K. Section 4 extends the 700 K runs of x1 and x2p5 to 4 ns: x1 nucleates there, x2p5
+does not.
 
 | C (at.%) | t_nuc 500 K | 550 K | 600 K | 650 K | t50 600 K | t50 650 K |
 |---|---|---|---|---|---|---|
@@ -45,6 +46,7 @@ Evidence (`figures/grains_v.png`, columns in `grains_summary.csv`):
    tracks do not count.
 3. **Single-grain control.** x0 at 700 K (r3) grows from a single nucleus (grain tracking: one grain). There, cluster
    `v_growth` 10.3 m/s and v_flux 9.9 m/s agree. With one grain the methods coincide; with many they do not.
+   Later single-grain runs confirm this (section 4): x0 700 K r4 12.3 vs 10.8 m/s, x1 700 K (4 ns) 7.7 vs 7.2 m/s.
 4. **Independent estimates agree.** The per-grain median slope (each grain from birth to its first merge, ≤ 800
    Te; `v_grain_median`) is within a factor of 1.5 of v_flux. Per-grain slopes show no systematic rise with
    grain size: at 650 K, x0 gives 5.0 / 4.8 / 3.8 m/s for grains of 30–150 / 150–400 / ≥ 400 Te. So the small
@@ -54,7 +56,7 @@ v_flux (m/s; ± sample std of the 3 per-run values):
 
 | C (at.%) | 500 K | 550 K | 600 K | 650 K | 700 K |
 |---|---|---|---|---|---|
-| 0 (x0) | 0.31 ± 0.12 | 0.98 ± 0.34 | 2.68 ± 0.25 | 5.87 ± 0.81 | 9.9 (1 run) |
+| 0 (x0) | 0.31 ± 0.12 | 0.98 ± 0.34 | 2.68 ± 0.25 | 5.87 ± 0.81 | 10.3 ± 0.6 (2 runs, §4) |
 | 1.07 (x1) | 0.23 ± 0.04 | 0.53 ± 0.08 | 1.51 ± 0.30 | 4.23 ± 0.34 | 7.2 ± 0.4 (4 ns runs, §4) |
 | 2.54 (x2p5) | 0.04 ± 0.08 * | 0.32 ± 0.07 | 1.05 ± 0.31 | 2.30 ± 0.38 | no nucleus in 4 ns |
 
@@ -89,7 +91,7 @@ docstring).
   every Ta and crystal fraction (`figures/grains_carbon.png`). Carbon ends up in the amorphous remainder, not at
   boundaries.
 
-## 4. 700 K extended to 4 ns (x1, x2p5)
+## 4. 700 K: extended to 4 ns (x1, x2p5), extra replicas (x0)
 
 The three 2 ns runs at 700 K of x1 and x2p5 were continued to 4 ns from their last restart. They ran in copies,
 `runs/.../anneal_<cell>_ext4_T700_r<r>/` (TAG=ext4, MAX_NS=4); the 2 ns runs and their grid rows are unchanged.
@@ -100,13 +102,19 @@ Summaries: `grid_<cell>_ext4_T700[_clusters].txt`.
   grain). So the cluster `v_growth` (7.58 / 7.62 / 7.94 m/s) is a true interface velocity here, and it agrees with
   v_flux (7.06 / 7.58 / 6.83 m/s, mean 7.2 ± 0.4). This is a second single-grain control after x0 700 K r3 (§2).
 - **x2p5: no nucleus in 4 ns** (xfracGST 0.026–0.029 at 4 ns).
-- **v(Ta) of x1 still rises at 700 K:** 4.2 → 7.2 m/s from 650 to 700 K. The x1/x0 ratio at 700 K is 0.72
-  against x0's single run (9.9 m/s). The interface-velocity peak lies above 700 K for x0 and x1.
+- **v(Ta) of x1 still rises at 700 K:** 4.2 → 7.2 m/s from 650 to 700 K. The x1/x0 ratio at 700 K is 0.70
+  (x0 10.3 m/s, below). The interface-velocity peak lies above 700 K for x0 and x1.
+- **x0: three more 2 ns replicas at 700 K** (r4–r6: the glasses of r1–r3, new velocity seeds; summaries
+  `grid_x0_T700_n6[_clusters].txt`; the grid files and section 1 table keep r1–r3). Only r4 crystallizes (t_nuc 574 ps,
+  t50 1025 ps, halt at 0.65); r5 and r6 stay at xfracGST 0.03. Over 6 runs, 3 reach the 120-atom nucleus size (r2 only
+  at 1970 ps, without growing) and 2 crystallize. r4 again grows from one grain: cluster `v_growth` 12.3 m/s,
+  v_flux 10.8 m/s. With r3 (9.9 m/s), x0's v_flux at 700 K is 10.3 ± 0.6 m/s (2 runs), above 650 K (5.9 m/s).
 - **Single-nucleus growth from 700 K on.** The nucleation rate drops sharply between 650 and 700 K (x1: t_nuc
   0.15 ns at 650 K, 2.1–3.1 ns at 700 K). Above ~700 K a 444 cell crystallizes from a single nucleus, so homogeneous
   runs there measure v directly but nucleation only as single events.
 
 ## 5. Open
 
-- The v(Ta) peak and x0's 700 K point (1 run) need the seeded slabs (Phase D, done by someone else) or longer holds.
+- The v(Ta) peak needs the seeded slabs (Phase D, done by someone else) or longer holds. x0's 700 K v_flux rests on
+  2 single-grain runs.
 - x5/x10: growth can be compared only through t_nuc/t50 (section 1).
