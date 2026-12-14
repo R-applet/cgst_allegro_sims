@@ -1,0 +1,6 @@
+# MODEL_ID rushik_zbl_pairwise, criterion 3.9/0.6/4, XSTOP 0.65, X_END 0.65 (x10 0.40), BARO aniso, MAX_NS 2
+# MODEL_ID rushik_zbl_pairwise; runs used: rushik_zbl_pairwise
+# x_c: per run (x_c_from)
+ramp_x0_h0.2_r1              x_a 0.08552  x_peak 0.6579  Tx_xfrac 585.8  Tx_H 742.8  Tx_rho 896.2  drho_x -0.002281  xfrac_end 0.09524  sdev_base 0.3379  sdev_end 0.1874  sdev_z -8.097
+ramp_x10_h0.2_r1             x_a 0.0765  x_peak 0.2681  Tx_xfrac nan  Tx_H 742.2  Tx_rho 768.3  drho_x -0.003614  xfrac_end 0.02055  sdev_base 0.197  sdev_end 0.1996  sdev_z 0.07385
+ramp_x5_h0.2_r1              x_a 0.07037  x_peak 0.38  Tx_xfrac 662.1  Tx_H 601.6  Tx_rho 790.4  drho_x -0.005873  xfrac_end 0.01276  sdev_base 0.2832  sdev_end 0.1726  sdev_z -4.641

@@ -1,6 +1,8 @@
 # PROVISIONAL (2026-11-25): a copy of nequip_no_zbl.sh for MODEL_ID=rushik_zbl_pairwise, made for the calibration (calib/submit.sh reads
 # only QRATE, SIZE and NGPU, via meltquench/params/rushik_zbl_pairwise.sh). Every number and comment below is nequip_no_zbl's evidence,
-# not rushik_zbl_pairwise's: set TMAX/TX_GUARD from this model's ramp and XSTOP/X_END/TAS from its own Phase A before any anneal.
+# not rushik_zbl_pairwise's: set XSTOP/X_END/TAS from its own Phase A before any anneal. TMAX/HRATE/TX_GUARD were checked
+# against this model's own ramp (2026-12-14, results/rushik_zbl_pairwise/RESULTS.md section 2): Tx_xfrac x0 585.8, x5 662.1 K, x10 none,
+# so the values below stand.
 
 # Recrystallization design numbers for MODEL_ID=rushik_zbl_pairwise. Sourced by recryst/submit_anneal.sh, submit_ramp.sh,
 # calib/submit.sh and scripts/common.sh; sources meltquench/params/nequip_no_zbl.sh (QRATE, SIZE, NGPU) and the generated

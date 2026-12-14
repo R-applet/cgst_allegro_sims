@@ -1,0 +1,6 @@
+# MODEL_ID nequip_zbl, criterion 3.9/0.6/4, XSTOP 0.65, X_END 0.65 (x10 0.40), BARO aniso, MAX_NS 2
+# MODEL_ID nequip_zbl; runs used: nequip_zbl
+# x_c: per run (x_c_from)
+ramp_x0_h0.2_r1              x_a 0.08614  x_peak 0.6722  Tx_xfrac 583.5  Tx_H 868.9  Tx_rho 840  drho_x -0.008143  xfrac_end 0.08139  sdev_base 0.35  sdev_end 0.1637  sdev_z -6.174
+ramp_x10_h0.2_r1             x_a 0.06691  x_peak 0.1884  Tx_xfrac nan  Tx_H 871.3  Tx_rho 816.8  drho_x -0.006924  xfrac_end 0.02276  sdev_base 0.23  sdev_end 0.2421  sdev_z 0.2656
+ramp_x5_h0.2_r1              x_a 0.06786  x_peak 0.3497  Tx_xfrac 650.4  Tx_H 730.8  Tx_rho 897.6  drho_x -0.005948  xfrac_end 0.01272  sdev_base 0.2992  sdev_end 0.1504  sdev_z -7.122
