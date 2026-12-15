@@ -27,6 +27,12 @@ passed the MSD gate (smallest per-species MSD in the hold ≥ 318 Å², gate 100
 - **Closest approach in the liquid** (`mq_summary.txt`, per pair): C–C 1.13 1.09 1.10 1.09 Å (x1…x10 group means), Ge/Sb/Te pairs ≥ 2.0 Å;
   the same as nequip_no_zbl, so the short-range term changes nothing at the contacts these liquids reach.
 
+![Density on the 10 K/ps heat and quench, mean of 3 replicas per composition](figures/density_vs_T.png)
+*Density on the 10 K/ps heat and quench, mean of 3 replicas per composition*
+
+![Glass and liquid density, Tm_app and Tg against C content](figures/properties_vs_C.png)
+*Glass and liquid density, Tm_app and Tg against C content*
+
 ## Structure of the glass (`mq_structure.txt`, final 50 ps at 300 K; mean of 3 replicas)
 
 | C (at.%) | Z_Ge | Z_Sb | Z_Te | Z_C | C bonded to C |
@@ -41,6 +47,20 @@ Coordination agrees with nequip_no_zbl's within 0.01–0.02 per species. **C clu
 0.57 ± 0.02 of C bonded to C at 2.54% C and 0.76 ± 0.02 at 5.14% (nequip_no_zbl
 0.51 and 0.70), several replica standard deviations apart, with a correspondingly
 lower Z_C; at 1.07% and 9.96% C the potentials agree. Angles, S(q), C motifs and cluster sizes: the per-group `.dat` files.
+
+<p>
+  <img src="figures/coordination_vs_C.png" width="49%" alt="Mean coordination of Ge, Sb, Te, C against C content">
+  <img src="figures/sq_nn.png" width="49%" alt="Bhatia–Thornton S_NN(q) per composition">
+</p>
+
+*Left: Mean coordination of Ge, Sb, Te, C against C content · Right: Bhatia–Thornton S_NN(q) per composition*
+
+<p>
+  <img src="figures/ge_angles.png" width="49%" alt="Ge bond-angle distribution per composition">
+  <img src="figures/c_cutoffs.png" width="49%" alt="x10 partial g(r) of C pairs with the fixed bond cutoffs">
+</p>
+
+*Left: Ge bond-angle distribution per composition · Right: x10 partial g(r) of C pairs with the fixed bond cutoffs*
 
 ## Glass vs DFT (`tests/dft_glass`, x0 r1 glass)
 **CONSISTENT:** model glass 6.237 g/cc against DFT's coldest-20 melt-quench frames 6.235 (+0.02%), largest
@@ -63,3 +83,6 @@ seeds), heated at 10 K/ps after 20 ps at 300 K (job 12547987). Summary: `trig/mq
 
 The trigonal phase superheats about 160 K further than rocksalt, as for nequip_no_zbl. The three potentials agree
 within 6 K. Carbon-containing trigonal cells were not run for this model.
+
+![Trigonal x0: density on the 10 K/ps heat, mean of 3 replicas](trig/trig_heating.png)
+*Trigonal x0: density on the 10 K/ps heat, mean of 3 replicas*

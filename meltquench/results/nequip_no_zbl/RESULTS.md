@@ -28,6 +28,12 @@ job array 12363504, 3.6–4.9 h each on 2 A100s) passed the MSD gate, with no er
 - **Closest approach** (`mq_summary.txt`, per pair, liquid / glass): Ge/Sb/Te pairs ≥ 1.98 Å in every liquid; Ge–C
   1.62–1.64 / 1.78–1.84 Å, Te–C 1.72–1.80 / 1.88–1.98 Å, C–C 1.08–1.12 / 1.16–1.20 Å at every C content. No close contacts without ZBL.
 
+![Density on the 10 K/ps heat and quench, mean of 3 replicas per composition](report/figures/density_vs_T.png)
+*Density on the 10 K/ps heat and quench, mean of 3 replicas per composition*
+
+![Glass and liquid density, Tm_app and Tg against C content](report/figures/properties_vs_C.png)
+*Glass and liquid density, Tm_app and Tg against C content*
+
 ## Structure of the glass (`mq_structure.txt`, final 50 ps at 300 K)
 
 | C (at.%) | Z_Ge | Z_Sb | Z_Te | Z_C | C bonded to C |
@@ -41,6 +47,30 @@ job array 12363504, 3.6–4.9 h each on 2 A100s) passed the MSD gate, with no er
 (± ≤ 0.01 over replicas for Z_Ge/Sb/Te, ≤ 0.04 for Z_C and the C–C fraction.) Coordination of every species falls
 with C. C clusters at every content (86% of C bonded to C at 10% C). Angles, S(q), C motifs and C-cluster size
 distributions: the per-group `.dat` files.
+
+<p>
+  <img src="report/figures/coordination_vs_C.png" width="49%" alt="Mean coordination of Ge, Sb, Te, C against C content">
+  <img src="report/figures/sq_nn.png" width="49%" alt="Bhatia–Thornton S_NN(q) per composition">
+</p>
+
+*Left: Mean coordination of Ge, Sb, Te, C against C content · Right: Bhatia–Thornton S_NN(q) per composition*
+
+<p>
+  <img src="report/figures/ge_angles.png" width="49%" alt="Ge bond-angle distribution per composition">
+  <img src="report/figures/c_angles.png" width="49%" alt="C-centred bond angles per composition, and x10 per quench rate">
+</p>
+
+*Left: Ge bond-angle distribution per composition · Right: C-centred bond angles per composition, and x10 per quench rate*
+
+<p>
+  <img src="report/figures/carbon_clustering.png" width="49%" alt="Fraction of C bonded to C; x10 C cluster sizes per quench rate">
+  <img src="report/figures/c_cutoffs.png" width="49%" alt="x10 partial g(r) of C pairs with the fixed bond cutoffs">
+</p>
+
+*Left: Fraction of C bonded to C; x10 C cluster sizes per quench rate · Right: x10 partial g(r) of C pairs with the fixed bond cutoffs*
+
+![C atoms only (whole cell), C–C bonds within 1.9 Å; 10 K/ps glasses at 300 K](report/figures/render_c_network_all_grid.png)
+*C atoms only (whole cell), C–C bonds within 1.9 Å; 10 K/ps glasses at 300 K*
 
 ## Quench rate (x0 and x10, one replica each at 5 and 1 K/ps)
 
@@ -66,6 +96,16 @@ A100-80GBs (alta), 11.0 h and 13.5 h. All four passed the MSD gate (≥ 347 Å²
 - Density does not depend on rate (x0 identical; x10 +0.16% at 1 K/ps). Slower quenching coarsens the C network and
   turns C bond angles planar (1 K/ps: 51% between 115 and 130°, vs 44% at 10 K/ps). No close contacts at any rate
   (C–C ≥ 1.10 Å in the liquid).
+
+![xfracGST during the quench at 10, 5 and 1 K/ps, x0 and x10](report/figures/quench_order.png)
+*xfracGST during the quench at 10, 5 and 1 K/ps, x0 and x10*
+
+<p>
+  <img src="report/figures/render_crystal_like.png" width="49%" alt="x0 glass at 300 K, 12 Å slab: crystal-like Ge/Sb/Te in blue">
+  <img src="report/figures/render_c_network.png" width="49%" alt="x10 glass at 300 K: C atoms only, per quench rate">
+</p>
+
+*Left: x0 glass at 300 K, 12 Å slab: crystal-like Ge/Sb/Te in blue · Right: x10 glass at 300 K: C atoms only, per quench rate*
 
 ## Report
 
@@ -136,3 +176,6 @@ C:GST ratio. Summary: `trig/mq_summary.txt`; heating curves: `trig/<cell>_curves
 - TMELT 1500 K is 196 K above the trigonal x0 Tm_app. That is enough for melting from rocksalt or glass, but a
   melt-quench started from the trigonal cell would need a margin check first (RUNBOOK meltquench step 1:
   ≥ ~300 K).
+
+![Trigonal cells: density on the 10 K/ps heat, mean of 3 replicas](trig/trig_heating.png)
+*Trigonal cells: density on the 10 K/ps heat, mean of 3 replicas*

@@ -38,9 +38,61 @@ spread of theirs, so at 300 K the short-range term makes no measurable differenc
 The C vibrations agree least with DFT for all three potentials (C VDOS overlap 0.5–0.7, ⟨ν_C⟩ up to 20% high in
 am_c10), and cub_c1's two C atoms make its C metrics noisy.
 
+![nequip_zbl vs DFT-MD at 300 K across the 8 phases (small dots: seeds; large: mean)](figures/summary.png)
+*nequip_zbl vs DFT-MD at 300 K across the 8 phases (small dots: seeds; large: mean)*
+
+RDF, ADF and VDOS against DFT-MD (dashed), per phase:
+
+<p>
+  <img src="figures/am_gst.png" width="49%" alt="amorphous GST">
+  <img src="figures/am_c1.png" width="49%" alt="amorphous 1% C">
+</p>
+
+*Left: amorphous GST · Right: amorphous 1% C*
+
+<p>
+  <img src="figures/am_c5.png" width="49%" alt="amorphous 5% C">
+  <img src="figures/am_c10.png" width="49%" alt="amorphous 10% C">
+</p>
+
+*Left: amorphous 5% C · Right: amorphous 10% C*
+
+<p>
+  <img src="figures/cub_gst.png" width="49%" alt="cubic (rocksalt) GST">
+  <img src="figures/cub_c1.png" width="49%" alt="cubic (rocksalt) 1% C">
+</p>
+
+*Left: cubic (rocksalt) GST · Right: cubic (rocksalt) 1% C*
+
+<p>
+  <img src="figures/hex_gst.png" width="49%" alt="hexagonal GST">
+  <img src="figures/hex_c1.png" width="49%" alt="hexagonal 1% C">
+</p>
+
+*Left: hexagonal GST · Right: hexagonal 1% C*
+
 ## Effect of the relaxation (`phases_relaxation.txt`)
 dPE_prod (eV/atom, last minus first 2 ps of the window), standard / `_eq25`: am_gst -0.0088 / -0.0072; am_c1 -0.0147 / -0.0044; am_c5 -0.0075 / -0.0052; am_c10 -0.0095 / -0.0047. The longer
 equilibration moves the Ge/Sb/Te metrics by about the seed spread or less, as for nequip_no_zbl.
+
+![Potential energy over the 5 ps equilibration and 20 ps production, per phase](figures/relaxation_pe.png)
+*Potential energy over the 5 ps equilibration and 20 ps production, per phase*
+
+Amorphous cells after the longer equilibration (`_eq25`):
+
+<p>
+  <img src="figures/am_gst_eq25.png" width="49%" alt="amorphous GST, _eq25">
+  <img src="figures/am_c1_eq25.png" width="49%" alt="amorphous 1% C, _eq25">
+</p>
+
+*Left: amorphous GST, _eq25 · Right: amorphous 1% C, _eq25*
+
+<p>
+  <img src="figures/am_c5_eq25.png" width="49%" alt="amorphous 5% C, _eq25">
+  <img src="figures/am_c10_eq25.png" width="49%" alt="amorphous 10% C, _eq25">
+</p>
+
+*Left: amorphous 5% C, _eq25 · Right: amorphous 10% C, _eq25*
 
 ## Density at 0 bar (NPT; `npt_runs.txt`, `npt_summary.txt`)
 

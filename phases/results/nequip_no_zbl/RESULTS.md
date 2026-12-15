@@ -70,6 +70,39 @@ Mean frequency per species (THz):
   per cell the C spectra are noisy on both sides: seeds differ by up to ±1 THz in ⟨ν_C⟩. The total ⟨ν⟩ of the
   C-containing cells follows ⟨ν_C⟩ (hex_c1 3.18 against 3.00).
 
+![nequip_no_zbl vs DFT-MD at 300 K across the 8 phases (small dots: seeds; large: mean)](figures/summary.png)
+*nequip_no_zbl vs DFT-MD at 300 K across the 8 phases (small dots: seeds; large: mean)*
+
+RDF, ADF and VDOS against DFT-MD (dashed), per phase:
+
+<p>
+  <img src="figures/am_gst.png" width="49%" alt="amorphous GST">
+  <img src="figures/am_c1.png" width="49%" alt="amorphous 1% C">
+</p>
+
+*Left: amorphous GST · Right: amorphous 1% C*
+
+<p>
+  <img src="figures/am_c5.png" width="49%" alt="amorphous 5% C">
+  <img src="figures/am_c10.png" width="49%" alt="amorphous 10% C">
+</p>
+
+*Left: amorphous 5% C · Right: amorphous 10% C*
+
+<p>
+  <img src="figures/cub_gst.png" width="49%" alt="cubic (rocksalt) GST">
+  <img src="figures/cub_c1.png" width="49%" alt="cubic (rocksalt) 1% C">
+</p>
+
+*Left: cubic (rocksalt) GST · Right: cubic (rocksalt) 1% C*
+
+<p>
+  <img src="figures/hex_gst.png" width="49%" alt="hexagonal GST">
+  <img src="figures/hex_c1.png" width="49%" alt="hexagonal 1% C">
+</p>
+
+*Left: hexagonal GST · Right: hexagonal 1% C*
+
 ## Effect of the relaxation (`phases_relaxation.txt`, `figures/relaxation_pe.png`)
 The amorphous cells start from the DFT structure (`phases/structures/`), and their potential energy keeps falling after the 5 ps
 equilibration: −0.010 to −0.014 eV/atom across the 20 ps window (`dPE_prod`, the mean of the last 2 ps minus the first
@@ -90,6 +123,25 @@ The relaxation stiffens the Ge/Sb/Te vibrations by up to 0.08 THz (≤ 2%, towar
 spectral metric by about the seed-to-seed spread or less; am_c5's RDF R and ADF overlap move by 2–4 spreads, still by
 only 0.014 and 0.012. **No conclusion above changes.** The standard window, which is the one DFT used (the first 5 of
 25 ps discarded), stays the main comparison.
+
+![Potential energy over the 5 ps equilibration and 20 ps production, per phase](figures/relaxation_pe.png)
+*Potential energy over the 5 ps equilibration and 20 ps production, per phase*
+
+Amorphous cells after the longer equilibration (`_eq25`):
+
+<p>
+  <img src="figures/am_gst_eq25.png" width="49%" alt="amorphous GST, _eq25">
+  <img src="figures/am_c1_eq25.png" width="49%" alt="amorphous 1% C, _eq25">
+</p>
+
+*Left: amorphous GST, _eq25 · Right: amorphous 1% C, _eq25*
+
+<p>
+  <img src="figures/am_c5_eq25.png" width="49%" alt="amorphous 5% C, _eq25">
+  <img src="figures/am_c10_eq25.png" width="49%" alt="amorphous 10% C, _eq25">
+</p>
+
+*Left: amorphous 5% C, _eq25 · Right: amorphous 10% C, _eq25*
 
 ## Density at 0 bar (NPT; `npt_runs.txt`, `npt_summary.txt`)
 

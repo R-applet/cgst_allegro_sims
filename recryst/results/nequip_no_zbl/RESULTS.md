@@ -24,6 +24,12 @@ does not.
 Times in ps (mean ± sample std over 3 replicas). t50 uses each composition's end point (X_END 0.65; x10 0.40).
 Carbon delays nucleation monotonically at every Ta. The shortest incubation is at 600 K for every composition.
 
+![The 0.2 K/ps ramps that centred the grid: x0 crystallizes at 583 K, x5 at 650 K, x10 not below 900 K](figures/ramp_xfrac.png)
+*The 0.2 K/ps ramps that centred the grid: x0 crystallizes at 583 K, x5 at 650 K, x10 not below 900 K*
+
+![t_nuc and t50 against Ta per composition](figures/growth_times.png)
+*t_nuc and t50 against Ta per composition*
+
 ## 2. Growth velocity: which number is an interface velocity
 
 **Conclusion.** The velocity to report is **v_flux** (`grains_summary.csv`). It is the growth of all tracked
@@ -73,6 +79,9 @@ v_flux (m/s; ± sample std of the 3 per-run values):
   larger, but if its rim has constant thickness, it moves at the same velocity. These are early-growth values (up
   to xfracGST 0.45), not steady-state ones.
 
+![v_flux against Ta (line), single grains before their first merge (dots), largest-cluster rate (dashed, not an interface velocity)](figures/grains_v.png)
+*v_flux against Ta (line), single grains before their first merge (dots), largest-cluster rate (dashed, not an interface velocity)*
+
 ## 3. Grains (x0, x1, x2p5)
 
 Method: OVITO PTM (FCC on the Te sublattice, RMSD 0.15) + grain segmentation, minimum 30 Te, no orphan
@@ -90,6 +99,16 @@ docstring).
 - **Carbon is rejected from grains.** The fraction of C inside grain interiors is 2–10% of the Ge/Sb fraction at
   every Ta and crystal fraction (`figures/grains_carbon.png`). Carbon ends up in the amorphous remainder, not at
   boundaries.
+
+<p>
+  <img src="figures/grains_count.png" width="49%" alt="Grains per cell">
+  <img src="figures/grains_size_dist.png" width="49%" alt="Grain size distributions per Ta">
+</p>
+
+*Left: Grains per cell · Right: Grain size distributions per Ta*
+
+![C in grain interiors relative to Ge/Sb](figures/grains_carbon.png)
+*C in grain interiors relative to Ge/Sb*
 
 ## 4. 700 K: extended to 4 ns (x1, x2p5), extra replicas (x0)
 

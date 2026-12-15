@@ -19,6 +19,9 @@ baseline and nucleated sizes are close to nequip_no_zbl's. `params/rushik_zbl_pa
 still a PROVISIONAL copy of nequip_no_zbl's: TMAX/TX_GUARD need this model's ramp (RUNBOOK step 2), and
 XSTOP/X_END/TAS need its own Phase A, before any anneal. Not started (by agreement, stop at calibration).
 
+![Calibration of the Q4 criterion against crystal and glass references](../../calib/rushik_zbl_pairwise/calib.png)
+*Calibration of the Q4 criterion against crystal and glass references*
+
 ## 2. Ramp (2026-12-04 to 12-08)
 
 Job 12842336 (array 0,9,12): x0, x5 and x10 r1 at HRATE 0.2 K/ps from 300 K to TMAX 900 K (`in.ramp`, perc a100-40gb, 2 GPUs,
@@ -38,3 +41,6 @@ self-chaining), the same set as nequip_no_zbl. `bash scripts/analyze_ramps.sh` -
 - TMAX 900 K stays below the lowest superheated melting point (x10 Tm_app 977 ± 11 K, `meltquench/results/rushik_zbl_pairwise/RESULTS.md`).
   No Tx at a rate comparable to the anneals' 10 K/ps heat exists, so TX_GUARD = TMAX = 900 K, as for nequip_no_zbl.
 - Next (RUNBOOK step 3): Phase A x0 over the grid sets XSTOP/X_END for this model. Not started.
+
+![rushik_zbl_pairwise (solid) and nequip_no_zbl (dotted): xfracGST on the 0.2 K/ps ramp](figures/ramp_xfrac.png)
+*rushik_zbl_pairwise (solid) and nequip_no_zbl (dotted): xfracGST on the 0.2 K/ps ramp*
