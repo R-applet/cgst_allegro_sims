@@ -1,0 +1,266 @@
+% Recrystallization report: the nequip_no_zbl study (Phase B grid, interface velocity, grains, 700 K) and the steps the
+% three potentials share so far (calibration, ramps, x0 Phase A). Figures and every number from make_figures.py
+% (figures/, metrics_compare.txt) and recryst/results/nequip_no_zbl/ (growth_summary.csv, grains_summary.csv,
+% grid_verdict.txt, figures/). Build: module load texlive/20220321; pdflatex recryst_report.tex (twice).
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{figures/}{../results/nequip_no_zbl/figures/}}
+\newcommand{\GST}{Ge$_2$Sb$_2$Te$_5$}
+\newcommand{\noz}{\texttt{nequip\_no\_zbl}}
+\newcommand{\zbl}{\texttt{nequip\_zbl}}
+\newcommand{\rzp}{\texttt{rushik\_zbl\_pairwise}}
+\newcommand{\vf}{$v_\text{flux}$}
+
+\title{Recrystallization of carbon-doped \GST{} glasses\\ with Allegro potentials}
+\author{\texttt{cgst\_allegro\_sims}, \texttt{recryst/report}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Melt-quenched glasses of \GST{} with 0, 1.07, 2.54, 5.14 and 9.96\,at.\% C (4$\times$4$\times$4 cells, about 31k
+atoms) were annealed isothermally at 500--700\,K with the \noz{} potential, three replicas each, and their
+crystallization followed with a calibrated Q4 bond-order criterion. Carbon delays nucleation at every temperature:
+the first nucleus appears after 47--98\,ps in GST and 315--889\,ps at 10\% C, and the shortest incubation is at
+600\,K for every composition. The interface velocity, measured from the growth of segmented grains (\vf), rises about
+20-fold from 500 to 650\,K and keeps rising to 700\,K (GST 10.3\,m/s, 1.07\% C 7.2\,m/s); carbon slows it 1.4--1.8$\times$
+at 1.07\% C and 2.5--3$\times$ at 2.54\% C. The often-quoted growth rate of the largest crystalline cluster is not an
+interface velocity here: it grows by coalescence and overstates $v$ 2.6--20$\times$. Carbon is rejected from the grains,
+and because it slows nucleation at least as much as growth, it gives fewer, larger grains, opposite to the grain
+refinement seen experimentally. Above about 650\,K nucleation becomes rare: at 700\,K GST crystallizes in 2 of 6
+runs within 2\,ns, 1.07\% C only after 2--3\,ns, and 2.54\% C not within 4\,ns. Two further potentials, with ZBL
+short-range terms, calibrate to the same criterion, crystallize on a slow ramp at the same temperatures, and so far
+reproduce the GST anneals within about 15\%.
+\end{abstract}
+
+\section{Method}
+\textbf{Glasses.} The 10\,K/ps melt-quenched glasses of the melt-quench study (\texttt{meltquench/report}), three
+replicas per composition. \textbf{Crystallinity.} An atom is crystalline when at least $n_\text{min}$ of its bonds
+within $r_c$ are Q4-aligned above $q_\text{thr}$ (\texttt{common/in.analysis}); xfracGST counts Ge, Sb and Te only. The
+criterion is calibrated per potential on rocksalt crystals and glasses of every composition at 300--700\,K
+(\texttt{recryst/calib}): $r_c = 3.9$\,\AA, $q_\text{thr}=0.6$, $n_\text{min}=4$ maximizes the margin between the
+least crystalline crystal and the most crystalline glass. A perfect crystal reads 0.95, the glass 0.04--0.09.
+\textbf{Ramp.} One glass per composition heated at 0.2\,K/ps to 900\,K locates fast crystallization and centres the
+anneal grid. \textbf{Anneals.} Each glass is heated at 10\,K/ps to $T_a$ and held at constant $T_a$ and 0\,bar
+(anisotropic barostat) for up to 2\,ns, halting at xfracGST 0.65, where a crystal grown in the glass levels off.
+\textbf{Analysis} (\texttt{analysis/recryst\_summary.py}): $t_\text{nuc}$, the time the largest crystalline cluster
+first exceeds the nucleated size (twice the largest cluster in the glass at that temperature, 120--280 atoms); $t_\text{inc}$
+and $t_{50}$, the times xfracGST passes 5\% and 50\% of the way from its start to 0.65 (x10: 0.40). The interface
+velocity \vf{} (\texttt{analysis/plot\_grains.py}) comes from grains segmented with OVITO PTM on the Te sublattice
+(\texttt{analysis/grains.py}): the growth of every tracked grain, a merged grain compared with the sum of its parents
+and births excluded, divided by $n_\text{Te}$ times the summed grain area, over frames up to xfracGST 0.45.
+
+\section{Calibration and ramps: three potentials}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{calib_compare.pdf}
+\caption{xfracGST of the calibration references with the criterion 3.9/0.6/4: rocksalt crystals (left; GST and the
+most-doped crystal) and glasses (right; GST and 10\% C).}
+\label{fig:calib}
+\end{figure}
+
+All three potentials select the same criterion, 3.9/0.6/4, with the same margin (\noz{} 0.716, \zbl{} 0.720,
+\rzp{} 0.717; least crystalline crystal 0.804--0.808, most crystalline glass 0.087--0.092; Fig.~\ref{fig:calib}).
+The nucleated sizes over 500--700\,K (twice the largest crystalline cluster in the glass references) are
+120--280 (\noz), 110--190 (\zbl) and 150--220 atoms (\rzp).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{ramp_compare.pdf}
+\caption{xfracGST on the 0.2\,K/ps ramp from 300 to 900\,K, one glass per composition (20\,K running mean).}
+\label{fig:ramp}
+\end{figure}
+
+On the slow ramp the GST glass crystallizes at 583--586\,K and the 5.14\% C glass at 650--662\,K in every potential;
+the 9.96\% C glass reaches only 0.19--0.27 and has no crystallization temperature below 900\,K (Fig.~\ref{fig:ramp}).
+The crystal disorders again above about 850\,K. The anneal grid of 500--700\,K therefore brackets fast crystallization
+for every potential, and 900\,K stays below their lowest apparent melting point (954\,K, \zbl{} at 10\% C).
+
+\section{GST anneals (Phase A): three potentials}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{phaseA_x0.pdf}
+\caption{xfracGST during the anneals of the three GST glasses at each $T_a$, for each potential. Runs of \zbl{} and
+\rzp{} still in progress on 15 December are drawn to where they had reached.}
+\label{fig:phaseA}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{phaseA_times.pdf}
+\caption{$t_\text{inc}$ and $t_{50}$ of the finished GST anneals (mean $\pm$ std; small dots: replicas).}
+\label{fig:phaseAt}
+\end{figure}
+
+Status (15 December 2026): \zbl{} has finished 500--650\,K, \rzp{} 500\,K and two of three runs at 550\,K; the rest
+are running. Where both have finished, the two ZBL potentials crystallize GST like \noz: the same S-shaped curves
+halting at 0.65 from 550\,K up (Fig.~\ref{fig:phaseA}), $t_{50}$ within 10\% at 550--650\,K, and the same incubation
+(Fig.~\ref{fig:phaseAt}). At 500\,K, where no run reaches 0.65 in 2\,ns (0.51--0.59 at 2\,ns), both ZBL potentials
+are slower: $t_{50}$ 998 $\pm$ 29 and 1012 $\pm$ 26\,ps against 879 $\pm$ 69\,ps.
+
+\section{Nucleation against carbon and temperature (\noz)}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{curves_600.pdf}
+\caption{\noz{} at 600\,K: xfracGST of every replica of every composition.}
+\label{fig:c600}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{\noz: time to the first nucleus $t_\text{nuc}$ and $t_{50}$ (ps, mean $\pm$ std of 3 replicas). At 700\,K
+only GST nucleates within 2\,ns (2 of 3 runs; section~\ref{sec:700}).}
+\label{tab:nuc}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+C (at.\%) & $t_\text{nuc}$ 500\,K & 550\,K & 600\,K & 650\,K & $t_{50}$ 600\,K & $t_{50}$ 650\,K \\
+\midrule
+0    & 53 $\pm$ 25   & 66 $\pm$ 9    & 47 $\pm$ 1   & 98 $\pm$ 44   & 275 $\pm$ 16  & 317 $\pm$ 38 \\
+1.07 & 145 $\pm$ 11  & 115 $\pm$ 29  & 95 $\pm$ 14  & 146 $\pm$ 48  & 423 $\pm$ 10  & 444 $\pm$ 41 \\
+2.54 & 227 $\pm$ 37  & 166 $\pm$ 19  & 138 $\pm$ 50 & 340 $\pm$ 78  & 555 $\pm$ 50  & 757 $\pm$ 3 \\
+5.14 & 349 $\pm$ 104 & 191 $\pm$ 43  & 167 $\pm$ 4  & 448 $\pm$ 20  & 868 $\pm$ 29  & 1091 $\pm$ 46 \\
+9.96 & 430 $\pm$ 64  & 360 $\pm$ 132 & 315 $\pm$ 61 & 889 $\pm$ 159 & 956 $\pm$ 87  & 1899 $\pm$ 98$^*$ \\
+\bottomrule
+\end{tabular}
+\\[2pt]{\footnotesize $^*$ two replicas; x10 $t_{50}$ is toward 0.40, not 0.65.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{growth_times.pdf}
+\caption{$t_\text{nuc}$ and $t_{50}$ against $T_a$ per composition (\texttt{recryst/results/nequip\_no\_zbl}).}
+\label{fig:times}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{Carbon delays nucleation monotonically at every temperature} (Table~\ref{tab:nuc}, Fig.~\ref{fig:times}):
+$t_\text{nuc}$ rises 5--9$\times$ from GST to 10\% C, and the crystallization curves spread out accordingly
+(Fig.~\ref{fig:c600}).
+\item \textbf{The shortest incubation is at 600\,K} for every composition. Above it nucleation slows quickly: at
+650\,K $t_\text{nuc}$ is 1.5--3$\times$ the 600\,K value, and at 700\,K only GST nucleates within 2\,ns.
+\item Every (composition, $T_a$) from 500 to 650\,K nucleates in 3 of 3 runs: the common homogeneous window within
+2\,ns is 500--650\,K.
+\item At 5.14 and 9.96\% C the crystals are too defective to segment into grains, so those compositions are compared
+by $t_\text{nuc}$ and $t_{50}$ only.
+\end{itemize}
+
+\section{Interface velocity (\noz)}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{vflux.pdf}
+\caption{Interface velocity \vf{} against $T_a$ (large markers: pooled over runs, error bars: std of the per-run
+values, small dots: runs) and the largest-cluster growth rate (dashed, open). At 700\,K: GST from the two runs that
+crystallize (of 6), 1.07\% C from the 4\,ns runs.}
+\label{fig:v}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{\vf{} (m/s), \noz; $\pm$ sample std of the per-run values.}
+\label{tab:v}
+\small
+\begin{tabular}{lccccc}
+\toprule
+C (at.\%) & 500\,K & 550\,K & 600\,K & 650\,K & 700\,K \\
+\midrule
+0    & 0.31 $\pm$ 0.12 & 0.98 $\pm$ 0.34 & 2.68 $\pm$ 0.25 & 5.87 $\pm$ 0.81 & 10.3 $\pm$ 0.6 (2 runs) \\
+1.07 & 0.23 $\pm$ 0.04 & 0.53 $\pm$ 0.08 & 1.51 $\pm$ 0.30 & 4.23 $\pm$ 0.34 & 7.2 $\pm$ 0.4 (4\,ns) \\
+2.54 & 0.04 $\pm$ 0.08$^*$ & 0.32 $\pm$ 0.07 & 1.05 $\pm$ 0.31 & 2.30 $\pm$ 0.38 & no nucleus in 4\,ns \\
+\bottomrule
+\end{tabular}
+\\[2pt]{\footnotesize $^*$ grains stay at 30--150 Te for 2\,ns: noise-level growth.}
+\end{table}
+
+\begin{itemize}
+\item \textbf{\vf{} rises about 20-fold from 500 to 650\,K} for GST and 1.07\% C and keeps rising to 700\,K
+(Table~\ref{tab:v}, Fig.~\ref{fig:v}). The peak of the interface velocity lies above 700\,K; homogeneous anneals cannot
+reach it, because nucleation stops there.
+\item \textbf{Carbon slows the interface}: 1.4--1.8$\times$ at 1.07\% C and 2.5--3$\times$ at 2.54\% C, at 550--650\,K.
+\item \textbf{The largest-cluster rate is a coalescence rate.} In multi-grain runs the largest Q4 cluster spans several
+grains and grows mostly by merging: its largest frame-to-frame jump is 42--100\% of its growth in the 10--25\% window,
+and a budget check (grains born at their observed times and growing at $v$) overpredicts the crystal by 3.2--7.3$\times$
+with the cluster rate and by 0.69--0.89 with \vf. Where a run grows from a single nucleus the two agree: GST at 700\,K
+(10.3 and 12.3 against 9.9 and 10.8\,m/s) and 1.07\% C at 700\,K (7.7 against 7.2\,m/s). The cluster rate's apparent
+peak at 650\,K came from fewer merges at higher $T_a$.
+\item Per-grain slopes (each grain from birth to its first merge) agree with \vf{} within a factor of 1.5 and do not
+rise with grain size, so the small grains are not curvature-limited.
+\end{itemize}
+
+\section{Grains (\noz)}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{grains_count.pdf}
+\caption{Grains per cell (\texttt{recryst/results/nequip\_no\_zbl}).}
+\label{fig:grains}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{grains_carbon.pdf}
+\caption{Fraction of C in grain interiors relative to the Ge/Sb fraction, against xfracGST.}
+\label{fig:gcarbon}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{grains_size_dist.pdf}
+\caption{Grain-size distributions per $T_a$.}
+\label{fig:gsize}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{At equal crystal fraction} (xfracGST 0.28) grain sizes do not depend on carbon: median core diameter
+1.5--2.0\,nm at 500--600\,K and 2.4--2.7\,nm at 650\,K; grain counts peak at 600\,K (14--16 per cell).
+\item \textbf{At the 0.65 halt} carbon gives fewer, larger grains: 32 / 28 / 24 per cell at 600\,K and 11 / 8 / 6 at
+650\,K for 0 / 1.07 / 2.54\% C (Figs.~\ref{fig:grains}, \ref{fig:gsize}). In the model carbon slows nucleation
+($\times$1.5--3.5) at least as much as growth ($\times$1.4--3), so it does not refine the grains as experiments find.
+\item \textbf{Carbon is rejected from the grains}: the fraction of C inside grain interiors is 2--10\% of the Ge/Sb
+fraction at every $T_a$ (Fig.~\ref{fig:gcarbon}); the carbon stays in the amorphous remainder.
+\end{itemize}
+
+\section{700\,K: rare nucleation (\noz)}
+\label{sec:700}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{t700.pdf}
+\caption{xfracGST at 700\,K: six GST replicas (2\,ns), and the 1.07\% and 2.54\% C runs continued from 2 to 4\,ns.}
+\label{fig:700}
+\end{figure}
+
+At 700\,K nucleation becomes a rare event (Fig.~\ref{fig:700}). GST crystallizes in 2 of 6 runs within 2\,ns
+($t_\text{nuc}$ 214 and 574\,ps; a third reaches the nucleus size at 1970\,ps without growing). Continued to 4\,ns, all
+three 1.07\% C runs nucleate, at 2.1--3.1\,ns, and the 2.54\% C runs do not (xfracGST 0.026--0.029 at 4\,ns). Each
+crystallizing run grows from a single nucleus, which makes 700\,K the temperature where homogeneous runs measure $v$
+directly but nucleation only as single events. From 650 to 700\,K, $t_\text{nuc}$ of 1.07\% C rises from 0.15 to 2--3\,ns.
+
+\section{Conclusions}
+\begin{itemize}
+\item Carbon delays nucleation 5--9$\times$ at 10\% C and slows the interface 1.4--3$\times$ at 1--2.5\% C;
+nucleation is fastest at 600\,K for every composition, and the interface velocity still rises at 700\,K.
+\item The interface velocity must come from segmented grains: the largest-cluster rate is dominated by coalescence.
+\item Carbon is rejected from the grains but, in the model, coarsens rather than refines them.
+\item The two ZBL potentials calibrate, ramp and (so far) anneal GST like \noz; their Phase A finishes in December 2026.
+\end{itemize}
+
+\section{Caveats}
+\begin{itemize}
+\item Three replicas per point; 4$\times$4$\times$4 cells, so above 650\,K each cell sees only one or two nucleation events.
+\item \vf{} follows the template-matched Te core of each grain; it is an early-growth value (up to xfracGST 0.45).
+\item The Q4 criterion counts some crystal-like order in the glass (0.04--0.09); $t_\text{nuc}$ depends on the nucleated
+size chosen from the glass's largest cluster.
+\item Only GST has been annealed with the ZBL potentials.
+\end{itemize}
+
+\end{document}

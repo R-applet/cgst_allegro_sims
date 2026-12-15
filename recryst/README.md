@@ -273,6 +273,21 @@ python ../analysis/rate_compare.py results/<MODEL_ID>/grid_*_T600_clusters.txt  
 `HRATE` (ramp); `XSTOP`, `MAX_NS` (anneal); also `TA` (required), `NREP`, `MAXCHAIN` (default 4 for anneals, 3 for ramps) and `EXTRA_VARS`
 (further LAMMPS `-var` options; the criterion and barostat are always passed from params).
 
+## Report
+
+`report/`: the recrystallization report (`recryst_report.pdf`, `recryst_slides.pptx`): the nequip_no_zbl study and the
+steps the three potentials share (calibration, ramps, x0 Phase A). `make_figures.py` reads `calib/<MODEL_ID>/`,
+`results/<MODEL_ID>/` and the run directories (`ramp.dat`, `anneal.dat`, grain files) and writes `figures/` and
+`metrics_compare.txt`; the report also uses `results/nequip_no_zbl/figures/` (growth_times, grains_*) as they are.
+`recryst_report.tex` → the PDF; `build_deck.js` → the slides. Rebuild (a few minutes; v_flux re-reads the grain files):
+```
+env/cgst-ana/bin/python recryst/report/make_figures.py             # from the repository root
+cd recryst/report && module load texlive/20220321 && pdflatex recryst_report.tex && pdflatex recryst_report.tex
+NODE_PATH=<dir with node_modules/pptxgenjs> PPTX_SKILL=<pptx skill dir> node build_deck.js
+```
+Node.js and `pptxgenjs` as for `phases/report` (`phases/README.md`). The numbers in `recryst_report.tex` and
+`build_deck.js` are typed from `metrics_compare.txt` and `results/nequip_no_zbl/`: update them when those change.
+
 ## Validation
 **`tests/recryst_logic`: PASS** (nequip_no_zbl: job 12359106, 46 checks; `check.py` writes
 `RESULT.txt`). On the 1×1×1 x0 glass (461 atoms) from `tests/mq_logic`, dt 1 fs:

@@ -1,0 +1,226 @@
+% Melt-quench comparison report: nequip_no_zbl, nequip_zbl and rushik_zbl_pairwise, the same melt-quench protocol
+% (4x4x4 rocksalt cells, 1500 K, 10 K/ps, 3 replicas, the same seeds) and the trigonal-phase heats. Figures and every
+% number from make_figures.py (figures/, metrics_compare.txt). The single-model report of nequip_no_zbl, with the
+% quench-rate study, is meltquench/results/nequip_no_zbl/report/.
+% Build: module load texlive/20220321; pdflatex meltquench_report.tex (twice).
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{figures/}}
+\newcommand{\GST}{Ge$_2$Sb$_2$Te$_5$}
+\newcommand{\noz}{\texttt{nequip\_no\_zbl}}
+\newcommand{\zbl}{\texttt{nequip\_zbl}}
+\newcommand{\rzp}{\texttt{rushik\_zbl\_pairwise}}
+\newcommand{\Tm}{$T_\text{m}^\text{app}$}
+
+\title{Three Allegro potentials for Ge--Sb--Te--C:\\ melt-quenched glasses and the melting of the crystal}
+\author{\texttt{cgst\_allegro\_sims}, \texttt{meltquench/report}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The three Allegro potentials of the phases comparison (\noz{}, no short-range term; \zbl{}, ZBL for every pair to
+the 6\,\AA{} cutoff; \rzp{}, per-pair ZBL at the edge of the training data) were used to melt-quench \GST{} with 0,
+1.07, 2.54, 5.14 and 9.96\,at.\% C: 4$\times$4$\times$4 rocksalt cells of 29.5k--32.8k atoms, melted at 1500\,K,
+quenched at 10\,K/ps, three replicas with the same seeds for every potential. The three potentials give the same
+glasses: densities within 0.005\,g/cm$^3$, coordination numbers within 0.02, the same structure factor and bond
+angles, and the same agreement with the DFT reference's own melt-quenched glass. Their apparent melting points on a
+10\,K/ps heat agree within the replica scatter (largest gap 24\,K at 10\% C), for the rocksalt crystal and for the
+trigonal crystal (1299--1304\,K, 160\,K above rocksalt). Two differences are resolved: the \zbl{} liquid at 1500\,K is
+0.15--0.37\% lighter than the others, more so with more C, and both ZBL potentials bond slightly more of the C to C
+at 2.5--5\% C. The closest contacts in the hot liquid (C--C 1.09--1.13\,\AA) are the same for every potential, so the
+short-range term changes nothing these simulations reach. Carbon placed at the SbTe$_3$ sites of the trigonal crystal
+(\noz) does not stay there: by the melting point 2--4\% remains, and about half sits at M$_3$Te sites.
+\end{abstract}
+
+\section{Method}
+Protocol (\texttt{meltquench/README.md}): each composition is built as a 4$\times$4$\times$4 rocksalt supercell with
+random Ge/Sb/vacancy order and C on random sites, equilibrated at 300\,K, heated at 10\,K/ps to 1500\,K, held 100\,ps
+(isotropic NPT, 0\,bar), quenched at 10\,K/ps to 300\,K and held 50\,ps. The per-model settings
+(\texttt{meltquench/params/<MODEL\_ID>.sh}) are identical, with the same seeds. A run passes when every species moves
+$\ge 100$\,\AA$^2$ in the hold (smallest per-species MSD 318--651\,\AA$^2$ in all 45 runs). From the heat and quench
+curves, \texttt{analysis/mq\_summary.py} reads the apparent melting point \Tm{} (the steepest density drop on the
+heat; a superheating limit, an upper bound on the model's $T_\text{m}$), $T_\text{g}$ (a bilinear fit to the quench),
+the densities and the closest approach per pair; \texttt{analysis/mq\_structure.py} the coordination (fixed bond
+cutoffs), angles, $S_\text{NN}(q)$ and C clusters over the last 50\,ps at 300\,K. The trigonal crystal (an
+orthohexagonal 6$\times$3$\times$6 supercell of the DFT Kooi cell, 31\,104 atoms; C added at SbTe$_3$ tetrahedral
+sites following Appleton et al.\ 2024) was heated the same way. All values are mean $\pm$ sample standard deviation
+over three replicas.
+
+\section{Glass and liquid properties}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{properties_vs_C.pdf}
+\caption{Glass and liquid densities, \Tm{} and $T_\text{g}$ against C content for the three potentials.}
+\label{fig:props}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{diff_vs_noz.pdf}
+\caption{The same quantities as differences from \noz{} (error bars: the two replica standard deviations in
+quadrature).}
+\label{fig:diff}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Liquid density at 1500\,K, glass density at 300\,K and \Tm{} (mean $\pm$ std of 3 replicas).}
+\label{tab:props}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{l ccc ccc ccc}
+\toprule
+& \multicolumn{3}{c}{$\rho$ liquid (g/cm$^3$)} & \multicolumn{3}{c}{$\rho$ glass (g/cm$^3$)} & \multicolumn{3}{c}{\Tm{} (K)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+C (at.\%) & no ZBL & ZBL & pair & no ZBL & ZBL & pair & no ZBL & ZBL & pair \\
+\midrule
+0    & 5.472 & 5.464 & 5.476 & 6.239 & 6.237 & 6.242 & 1139 $\pm$ 5  & 1143 $\pm$ 9  & 1138 $\pm$ 6 \\
+1.07 & 5.470 & 5.461 & 5.474 & 6.231 & 6.230 & 6.233 & 1138 $\pm$ 5  & 1139 $\pm$ 1  & 1128 $\pm$ 2 \\
+2.54 & 5.463 & 5.450 & 5.464 & 6.213 & 6.210 & 6.215 & 1112 $\pm$ 3  & 1118 $\pm$ 6  & 1117 $\pm$ 4 \\
+5.14 & 5.442 & 5.427 & 5.443 & 6.174 & 6.174 & 6.176 & 1069 $\pm$ 20 & 1073 $\pm$ 7  & 1073 $\pm$ 14 \\
+9.96 & 5.388 & 5.368 & 5.388 & 6.094 & 6.099 & 6.096 & 978 $\pm$ 5   & 954 $\pm$ 17  & 977 $\pm$ 11 \\
+\bottomrule
+\end{tabular}
+\\[2pt]{\footnotesize no ZBL = \noz, ZBL = \zbl, pair = \rzp. Density std $\le$ 0.004\,g/cm$^3$ everywhere
+(\texttt{metrics\_compare.txt}).}
+\end{table}
+
+\begin{itemize}
+\item \textbf{Glass density} agrees within 0.005\,g/cm$^3$ (0.08\%) at every composition, about the replica scatter,
+and falls by 2.3\% from 0 to 10\% C for all three (Fig.~\ref{fig:props}).
+\item \textbf{Liquid density} is the one property the short-range term moves beyond the scatter: \zbl{} is lighter by
+0.008\,g/cm$^3$ (0.15\%) at 0\% C and 0.020 (0.37\%) at 10\% C, against replica scatter $\le 0.001$
+(Fig.~\ref{fig:diff}). \rzp{} is 0.004 heavier at 0--1\% C and equal at 10\% C. Presumably the repulsion for every pair out to
+6\,\AA{} adds a little pressure in the hot liquid; the effect is gone in the glass.
+\item \textbf{\Tm} agrees within 11\,K at 0--5\% C, within one or two replica standard deviations. The largest gap is
+\zbl{} at 10\% C, 954 $\pm$ 17 against 978 $\pm$ 5\,K. Carbon lowers \Tm{} by about 160--190\,K at 10\% C in every
+potential.
+\item \textbf{$T_\text{g}$} is not resolved: 737--820\,K with replica scatter up to 53\,K and no trend with C in any
+potential. \rzp{} reads 40--55\,K lower at 1--2.5\% C, at about two combined standard deviations.
+\item \textbf{Crystal-like order} in the glass (Q4 criterion 3.6/0.5/4, Ge/Sb/Te only) is 0.12--0.14 for every potential.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{density_vs_T.pdf}
+\caption{Density on the heat (thick) and the quench (thin) at 10\,K/ps, 0\% and 9.96\% C, mean of three replicas.}
+\label{fig:rhoT}
+\end{figure}
+
+The heat and quench curves of the three potentials lie on top of each other (Fig.~\ref{fig:rhoT}); the only visible
+gap is the \zbl{} liquid at 10\% C.
+
+\section{Structure of the glass}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{coordination.pdf}
+\caption{Coordination numbers at 300\,K (fixed bond cutoffs) and the fraction of C bonded to another C.}
+\label{fig:coord}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{glass_structure.pdf}
+\caption{Bhatia--Thornton $S_\text{NN}(q)$ of the 0\% and 9.96\% C glasses, Ge bond angles (0\% C) and C bond angles
+(9.96\% C), mean of three replicas.}
+\label{fig:struct}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{Coordination} agrees within 0.02 per species (Fig.~\ref{fig:coord}); \rzp{} is consistently about 0.01
+higher for Ge, Sb and Te, about one replica standard deviation. Every species loses neighbours as C is added.
+\item \textbf{C clustering} is the one structural difference beyond the scatter: at 2.54\% C, 0.59 $\pm$ 0.02
+(\zbl) and 0.57 $\pm$ 0.02 (\rzp) of the C is bonded to C, against 0.51 $\pm$ 0.02 (\noz); at 5.14\%, 0.75 and 0.76
+against 0.70. At 1.07\% and 9.96\% C the potentials agree. Z$_\text{C}$ is correspondingly lower.
+\item \textbf{$S_\text{NN}(q)$ and the Ge bond angles} are indistinguishable (Fig.~\ref{fig:struct}); the C bond-angle
+distribution at 10\% C has the same two peaks near 109 and 120$^\circ$, with \zbl{} weighted slightly toward 120$^\circ$.
+\item \textbf{Against DFT} (\texttt{tests/dft\_glass}, the x0 glass against the DFT reference's own coldest
+melt-quench frames): density $+0.01$, $-0.02$ and $+0.02$\%, largest coordination difference 0.14, 0.12 and 0.11;
+CONSISTENT for all three (criterion: 2\%, 0.15).
+\end{itemize}
+
+\section{Close contacts in the liquid}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{closest_approach.pdf}
+\caption{Closest approach per pair in the 1500\,K liquid (mean $\pm$ std of the three replicas' minima).}
+\label{fig:rmin}
+\end{figure}
+
+The short-range term is meant for close contacts. In these liquids the closest C--C distance is 1.09--1.13\,\AA,
+Ge--C 1.61--1.65\,\AA, Te--C 1.73--1.77\,\AA{} and every Ge/Sb/Te pair stays above 2.0\,\AA, the same for all three
+potentials within 0.02\,\AA{} (Fig.~\ref{fig:rmin}). \noz{} has no close-contact failure at 1500\,K, and ZBL changes
+neither how close atoms come nor the structure that results.
+
+\section{Melting of the trigonal crystal}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{trig.pdf}
+\caption{Left: \Tm{} of rocksalt (4$\times$4$\times$4 glass protocol cells, heated from 300\,K) and trigonal GST for
+each potential. Middle: \noz{} against C content. Right: fraction of the C at SbTe$_3$ (blue) and M$_3$Te (grey) sites
+on the trigonal heat, mean of three replicas.}
+\label{fig:trig}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{\Tm{} (K) of the trigonal crystal on a 10\,K/ps heat, per replica and mean $\pm$ std.}
+\label{tab:trig}
+\begin{tabular}{llcc}
+\toprule
+potential & C (at.\%) & r1 / r2 / r3 & mean (rocksalt) \\
+\midrule
+\noz & 0    & 1307 / 1307 / 1299 & 1304 $\pm$ 4 (1139) \\
+\noz & 1.07 & 1282 / 1282 / 1282 & 1282 $\pm$ 0.2 (1138) \\
+\noz & 2.54 & 1249 / 1238 / 1242 & 1243 $\pm$ 6 (1112) \\
+\zbl & 0    & 1302 / 1298 / 1297 & 1299 $\pm$ 2 (1143) \\
+\rzp & 0    & 1304 / 1299 / 1293 & 1299 $\pm$ 6 (1138) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+\item The trigonal crystal superheats 156--165\,K further than rocksalt, and the three potentials agree within 5\,K
+(Table~\ref{tab:trig}, Fig.~\ref{fig:trig}).
+\item With \noz, carbon lowers the trigonal \Tm{} by 22\,K at 1.07\% C and 61\,K at 2.54\% C (rocksalt: 1 and 27\,K):
+the trigonal crystal is the more sensitive to carbon.
+\item The carbon, placed at SbTe$_3$ sites, leaves them: 0.86--0.93 at SbTe$_3$ in the first frame, 0.39--0.44 after
+20\,ps at 300\,K, 0.03 by 900\,K, while the M$_3$Te fraction rises to about 0.8. At 0\,K in the 144-atom DFT
+trigonal cell, \noz{} puts a C at M$_3$Te about 1\,eV lower than at SbTe$_3$. These \Tm{} therefore describe trigonal
+GST with C at the model's preferred site, not at the DFT site.
+\end{itemize}
+
+\section{Conclusions}
+\begin{itemize}
+\item The three potentials produce the same melt-quenched glasses and the same apparent melting points; any of them
+can stand for the others in the glass and in the crystal.
+\item The short-range term shows only in the hot liquid (\zbl{} 0.15--0.37\% lighter at 1500\,K) and in slightly more
+C--C bonding at 2.5--5\% C for both ZBL potentials. Neither changes a property of the glass beyond the replica scatter.
+\item No potential produces close contacts below 1.09\,\AA{} at 1500\,K; the missing ZBL term of \noz{} is not exercised
+by melt-quenching.
+\item Carbon at SbTe$_3$ is not stable in \noz{} at 300\,K; the C-containing trigonal results are for the model's
+own C site.
+\end{itemize}
+
+\section{Caveats}
+\begin{itemize}
+\item \Tm{} is a superheating limit on a 10\,K/ps heat, not the thermodynamic melting point; $T_\text{g}$ is not
+resolved by any potential.
+\item Only 10\,K/ps quenches for \zbl{} and \rzp{}; the quench-rate study (5 and 1\,K/ps) is for \noz{} alone
+(\texttt{meltquench/results/nequip\_no\_zbl/report}).
+\item Three replicas per composition; one cell size (4$\times$4$\times$4).
+\item The trigonal cells with carbon were run with \noz{} only.
+\end{itemize}
+
+\end{document}

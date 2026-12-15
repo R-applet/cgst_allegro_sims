@@ -1,0 +1,41 @@
+# recryst/report/make_figures.py
+
+calibration, criterion 3.9/0.6/4: crystal min, amorphous max, margin (calib_scan.csv)
+  nequip_no_zbl          0.808  0.092  0.716
+  nequip_zbl             0.807  0.087  0.720
+  rushik_zbl_pairwise    0.804  0.087  0.717
+
+0.2 K/ps ramps: Tx_xfrac (K) from results/<m>/ramp_tx_h0.2.txt
+  nequip_no_zbl          x0 583.0  x5 649.7  x10 none
+  nequip_zbl             x0 583.5  x5 650.4  x10 none
+  rushik_zbl_pairwise    x0 585.8  x5 662.1  x10 none
+
+x0 Phase A: t_inc / t50 (ps, X_END 0.65), mean +- std over the finished replicas; n done of 3
+  nequip_no_zbl          T500: done 3; t_inc 73 +- 5 (n 3); t50 879 +- 69 (n 3)
+  nequip_no_zbl          T550: done 3; t_inc 59 +- 4 (n 3); t50 408 +- 32 (n 3)
+  nequip_no_zbl          T600: done 3; t_inc 67 +- 1 (n 3); t50 275 +- 16 (n 3)
+  nequip_no_zbl          T650: done 3; t_inc 158 +- 33 (n 3); t50 317 +- 38 (n 3)
+  nequip_no_zbl          T700: done 3; t_inc 477 +- 0 (n 1); t50 659 +- 0 (n 1)
+  nequip_zbl             T500: done 3; t_inc 86 +- 15 (n 3); t50 998 +- 29 (n 3)
+  nequip_zbl             T550: done 3; t_inc 57 +- 3 (n 3); t50 436 +- 22 (n 3)
+  nequip_zbl             T600: done 3; t_inc 70 +- 5 (n 3); t50 299 +- 21 (n 3)
+  nequip_zbl             T650: done 3; t_inc 142 +- 11 (n 3); t50 311 +- 20 (n 3)
+  rushik_zbl_pairwise    T500: done 3; t_inc 75 +- 10 (n 3); t50 1012 +- 26 (n 3)
+  rushik_zbl_pairwise    T550: done 2; t_inc 54 +- 4 (n 2); t50 420 +- 1 (n 2)
+
+nequip_no_zbl v_flux (m/s): pooled, per-run mean +- std, runs with grains; cluster v_growth (growth_summary)
+  x0    T500: 0.31; 0.32 +- 0.12 (n 3); cluster 3.57
+  x0    T550: 0.98; 1.00 +- 0.34 (n 3); cluster 7.97
+  x0    T600: 2.68; 2.69 +- 0.25 (n 3); cluster 13.54
+  x0    T650: 5.87; 5.90 +- 0.81 (n 3); cluster 15.58
+  x0    T700: 10.34; 10.35 +- 0.61 (n 2); cluster 10.30
+  x1    T500: 0.23; 0.23 +- 0.04 (n 3); cluster 1.76
+  x1    T550: 0.53; 0.54 +- 0.08 (n 3); cluster 5.99
+  x1    T600: 1.51; 1.51 +- 0.30 (n 3); cluster 9.49
+  x1    T650: 4.23; 4.22 +- 0.34 (n 3); cluster 11.12
+  x1    T700: 7.14; 7.16 +- 0.39 (n 3)
+  x2p5  T500: 0.04; 0.06 +- 0.08 (n 3); cluster 0.88
+  x2p5  T550: 0.32; 0.32 +- 0.07 (n 3); cluster 3.70
+  x2p5  T600: 1.05; 1.06 +- 0.31 (n 3); cluster 5.97
+  x2p5  T650: 2.30; 2.32 +- 0.38 (n 3); cluster 9.12
+
