@@ -1,0 +1,6 @@
+# MODEL_ID rushik_zbl_pairwise, criterion 3.9/0.6/4, XSTOP 0.65, X_END 0.65 (x10 0.40), BARO aniso, MAX_NS 2
+x0    T500: USABLE   nucleated 3 of 3; n_base 101 / N 220 (0.46)
+x0    T550: USABLE   nucleated 3 of 3; n_base 148 / N 210 (0.70)
+x0    T600: USABLE   nucleated 3 of 3; n_base 121 / N 220 (0.55)
+x0    T650: USABLE   nucleated 3 of 3; n_base 105 / N 170 (0.62)
+x0    T700: USABLE   nucleated 1 of 3; n_base 77 / N 150 (0.51)

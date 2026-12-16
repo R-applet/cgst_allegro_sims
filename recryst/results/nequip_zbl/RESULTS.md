@@ -1,4 +1,4 @@
-# Recrystallization, nequip_zbl
+# Recrystallization, nequip_zbl: calibration, ramps, x0 Phase A
 
 ## 1. Calibration (2026-11-25)
 
@@ -40,7 +40,45 @@ self-chaining), the same set as nequip_no_zbl. `bash scripts/analyze_ramps.sh` -
   as for nequip_no_zbl: the 900 K end reads 0.02-0.10 in every model.
 - TMAX 900 K stays below the lowest superheated melting point (x10 Tm_app 954 ± 17 K, `meltquench/results/nequip_zbl/RESULTS.md`).
   No Tx at a rate comparable to the anneals' 10 K/ps heat exists, so TX_GUARD = TMAX = 900 K, as for nequip_no_zbl.
-- Next (RUNBOOK step 3): Phase A x0 over the grid sets XSTOP/X_END for this model. Not started.
+- Next (RUNBOOK step 3): Phase A x0 over the grid, section 3.
 
 ![nequip_zbl (solid) and nequip_no_zbl (dotted): xfracGST on the 0.2 K/ps ramp](figures/ramp_xfrac.png)
 *nequip_zbl (solid) and nequip_no_zbl (dotted): xfracGST on the 0.2 K/ps ramp*
+
+## 3. Phase A: x0 anneals (2026-12-14 to 12-16)
+
+Jobs 13191794-13191798 (perc a100-40gb): x0 r1-r3 at Ta 500-700 K (50 K steps), `BARO=aniso`, hold ≤ 2 ns, halt at xfracGST 0.65, the
+nequip_no_zbl Phase A design. All 15 runs finished. `CELLS=x0 bash scripts/analyze_grid.sh summary` (cluster job 13277857)
+and `verdict` -> `grid_x0_T<Ta>.txt`, `grid_x0_T<Ta>_clusters.txt`, `grid_verdict.txt`, `growth_table.csv`.
+Verdicts: USABLE at 500, 600, 650 and 700 K; TOO HOT at 550 K (see below).
+
+| Ta | t_nuc | (no_zbl) | t_inc | (no_zbl) | t50 | (no_zbl) |
+|---|---|---|---|---|---|---|
+| 500 K | 83 ± 27 | 53 ± 25 | 86 ± 15 | 73 ± 5 | 998 ± 29 | 879 ± 69 |
+| 550 K | 42 ± 25 * | 66 ± 9 | 57 ± 3 | 59 ± 4 | 436 ± 22 | 408 ± 32 |
+| 600 K | 62 ± 4 | 47 ± 1 | 70 ± 5 | 67 ± 1 | 299 ± 21 | 275 ± 16 |
+| 650 K | 32 ± 6 | 98 ± 44 | 142 ± 11 | 158 ± 33 | 311 ± 20 | 317 ± 38 |
+| 700 K | 230 (1 of 3) | 214, 1970† | 392 (1 of 3) | 477 (1 of 3) | 580 (1 of 3) | 659 (1 of 3) |
+
+Times in ps, mean ± sample std over 3 replicas (700 K: the nucleated runs only). t50 at X_END 0.65; nequip_no_zbl
+columns from its r1-r3 (`../nequip_no_zbl/grid_x0_T*.txt`). † r2 reaches the nucleus size at 1970 ps without growing.
+t_nuc is the time the largest cluster first reaches each model's calibrated nucleated size N (160/160/190/150/110 atoms at
+500-700 K; nequip_no_zbl 200/200/210/280/120), so it is not directly comparable across models: t_inc and t50 are.
+
+- **GST crystallizes as with nequip_no_zbl.** t50 is within 10% at 550-650 K and t_inc within the replica scatter at
+  500-650 K. At 700 K t50 of the one nucleated run (580 ps, nequip_no_zbl 659) is set by when it nucleates. At 500 K, where no run reaches 0.65 in 2 ns (xfracGST 0.53–0.59 at 2 ns), t50 is 13-15% longer
+  (998 ± 29 against 879 ± 69 ps); both ZBL models share this.
+- **700 K is the same rare-event regime:** 1 of 3 runs nucleates (nequip_no_zbl 1 of 3 to t50, 2 of 6 with r4-r6), and
+  it grows as a single grain (single_grain 1), so its cluster rate is an interface velocity: 11.0 m/s, against
+  10.3 and 12.3 m/s for the two single-grain nequip_no_zbl runs (v_flux 10.3 ± 0.6).
+- **550 K TOO HOT is the nucleated size, not crystallization during the heat.** The verdict fires on n_base 163 ≥ N 160 and r3 t_nuc 19 ps. r3's largest cluster flickers between 80 and 200 atoms in the first 40 ps of the hold (`runs/nequip_zbl/anneal_x0_T550_r3/clusters_q3.9_0.6_4.txt`), so N 160 (from the calibration) sits inside the glass's own fluctuations. x_a (0.078–0.084) and t_inc (55–60 ps) are those of the other models: t_inc and t50 at 550 K stand, t_nuc at 550 K (*) does not. A larger N at 550 K (about 200, as nequip_no_zbl) would be needed for C-containing anneals.
+- **XSTOP = X_END = 0.65 and TAS 500-700 K stand** (`params/nequip_zbl.sh`, no longer provisional): the crystal halts at 0.65
+  from 550 K up, the ramp peak is 0.672, and 500 K is still rising at 2 ns, as for nequip_no_zbl. n_base / N is 0.80–1.02.
+- Cluster `v_growth` at 500-650 K is the coalescence rate of the largest cluster (nequip_no_zbl section 2), not reported.
+- Not run: C-containing anneals (Phase B) with this model.
+
+![x0 anneals per Ta: nequip_no_zbl, nequip_zbl, rushik_zbl_pairwise](../../report/figures/phaseA_x0.png)
+*x0 anneals per Ta, every replica, the three potentials*
+
+![t_inc and t50 of the x0 anneals, the three potentials](../../report/figures/phaseA_times.png)
+*t_inc and t50 of the x0 anneals, the three potentials*

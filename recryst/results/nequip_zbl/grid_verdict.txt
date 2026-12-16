@@ -1,0 +1,6 @@
+# MODEL_ID nequip_zbl, criterion 3.9/0.6/4, XSTOP 0.65, X_END 0.65 (x10 0.40), BARO aniso, MAX_NS 2
+x0    T500: USABLE   nucleated 3 of 3; n_base 128 / N 160 (0.80)
+x0    T550: TOO HOT  nucleated 3 of 3; n_base 163 / N 160 (1.02); t_nuc<20ps:anneal_x0_T550_r3 n_base>=N
+x0    T600: USABLE   nucleated 3 of 3; n_base 155 / N 190 (0.82)
+x0    T650: USABLE   nucleated 3 of 3; n_base 141 / N 150 (0.94)
+x0    T700: USABLE   nucleated 1 of 3; n_base 92 / N 110 (0.84)

@@ -20,8 +20,12 @@ x0 Phase A: t_inc / t50 (ps, X_END 0.65), mean +- std over the finished replicas
   nequip_zbl             T550: done 3; t_inc 57 +- 3 (n 3); t50 436 +- 22 (n 3)
   nequip_zbl             T600: done 3; t_inc 70 +- 5 (n 3); t50 299 +- 21 (n 3)
   nequip_zbl             T650: done 3; t_inc 142 +- 11 (n 3); t50 311 +- 20 (n 3)
+  nequip_zbl             T700: done 3; t_inc 392 +- 0 (n 1); t50 580 +- 0 (n 1)
   rushik_zbl_pairwise    T500: done 3; t_inc 75 +- 10 (n 3); t50 1012 +- 26 (n 3)
-  rushik_zbl_pairwise    T550: done 2; t_inc 54 +- 4 (n 2); t50 420 +- 1 (n 2)
+  rushik_zbl_pairwise    T550: done 3; t_inc 57 +- 7 (n 3); t50 435 +- 26 (n 3)
+  rushik_zbl_pairwise    T600: done 3; t_inc 72 +- 8 (n 3); t50 295 +- 22 (n 3)
+  rushik_zbl_pairwise    T650: done 3; t_inc 161 +- 16 (n 3); t50 329 +- 9 (n 3)
+  rushik_zbl_pairwise    T700: done 3; t_inc 355 +- 0 (n 1); t50 551 +- 0 (n 1)
 
 nequip_no_zbl v_flux (m/s): pooled, per-run mean +- std, runs with grains; cluster v_growth (growth_summary)
   x0    T500: 0.31; 0.32 +- 0.12 (n 3); cluster 3.57

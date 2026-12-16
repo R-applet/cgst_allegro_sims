@@ -1,8 +1,8 @@
-# PROVISIONAL (2026-11-25): a copy of nequip_no_zbl.sh for MODEL_ID=nequip_zbl, made for the calibration (calib/submit.sh reads
-# only QRATE, SIZE and NGPU, via meltquench/params/nequip_zbl.sh). Every number and comment below is nequip_no_zbl's evidence,
-# not nequip_zbl's: set XSTOP/X_END/TAS from its own Phase A before any anneal. TMAX/HRATE/TX_GUARD were checked
-# against this model's own ramp (2026-12-14, results/nequip_zbl/RESULTS.md section 2): Tx_xfrac x0 583.5, x5 650.4 K, x10 none,
-# so the values below stand.
+# Copied from nequip_no_zbl.sh (2026-11-25) for MODEL_ID=nequip_zbl; checked against this model's own evidence,
+# results/nequip_zbl/RESULTS.md. Ramp (2026-12-14, section 2): Tx_xfrac x0 583.5, x5 650.4 K, x10 none, so TMAX/HRATE/TX_GUARD
+# stand. x0 Phase A (2026-12-16, section 3): the crystal levels off at the 0.65 halt from 550 K up (ramp peak 0.672),
+# 500 K reaches 0.53-0.59 at 2 ns, 700 K nucleates in 1 of 3 runs: XSTOP = X_END = 0.65 and TAS 500-700 K stand.
+# X_END_CELL (x10 0.40), MAX_NS and the comments below are nequip_no_zbl's evidence (no C-containing anneals yet).
 
 # Recrystallization design numbers for MODEL_ID=nequip_zbl. Sourced by recryst/submit_anneal.sh, submit_ramp.sh,
 # calib/submit.sh and scripts/common.sh; sources meltquench/params/nequip_no_zbl.sh (QRATE, SIZE, NGPU) and the generated

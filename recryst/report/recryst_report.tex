@@ -1,5 +1,5 @@
 % Recrystallization report: the nequip_no_zbl study (Phase B grid, interface velocity, grains, 700 K) and the steps the
-% three potentials share so far (calibration, ramps, x0 Phase A). Figures and every number from make_figures.py
+% three potentials share (calibration, ramps, x0 Phase A). Figures and every number from make_figures.py
 % (figures/, metrics_compare.txt) and recryst/results/nequip_no_zbl/ (growth_summary.csv, grains_summary.csv,
 % grid_verdict.txt, figures/). Build: module load texlive/20220321; pdflatex recryst_report.tex (twice).
 \documentclass[11pt]{article}
@@ -40,8 +40,7 @@ interface velocity here: it grows by coalescence and overstates $v$ 2.6--20$\tim
 and because it slows nucleation at least as much as growth, it gives fewer, larger grains, opposite to the grain
 refinement seen experimentally. Above about 650\,K nucleation becomes rare: at 700\,K GST crystallizes in 2 of 6
 runs within 2\,ns, 1.07\% C only after 2--3\,ns, and 2.54\% C not within 4\,ns. Two further potentials, with ZBL
-short-range terms, calibrate to the same criterion, crystallize on a slow ramp at the same temperatures, and so far
-reproduce the GST anneals within about 15\%.
+short-range terms, calibrate to the same criterion, crystallize on a slow ramp at the same temperatures, and reproduce the GST anneals at 500--700\,K within about 15\%.
 \end{abstract}
 
 \section{Method}
@@ -91,23 +90,33 @@ for every potential, and 900\,K stays below their lowest apparent melting point 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{phaseA_x0.pdf}
-\caption{xfracGST during the anneals of the three GST glasses at each $T_a$, for each potential. Runs of \zbl{} and
-\rzp{} still in progress on 15 December are drawn to where they had reached.}
+\caption{xfracGST during the anneals of the three GST glasses at each $T_a$, for each potential.}
 \label{fig:phaseA}
 \end{figure}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.85\textwidth]{phaseA_times.pdf}
-\caption{$t_\text{inc}$ and $t_{50}$ of the finished GST anneals (mean $\pm$ std; small dots: replicas).}
+\caption{$t_\text{inc}$ and $t_{50}$ of the GST anneals (mean $\pm$ std; small dots: replicas; 700\,K: the one
+nucleated run per potential).}
 \label{fig:phaseAt}
 \end{figure}
 
-Status (15 December 2026): \zbl{} has finished 500--650\,K, \rzp{} 500\,K and two of three runs at 550\,K; the rest
-are running. Where both have finished, the two ZBL potentials crystallize GST like \noz: the same S-shaped curves
+\begin{sloppypar}
+All 45 runs finished (16 December 2026). The two ZBL potentials crystallize GST like \noz: the same S-shaped curves
 halting at 0.65 from 550\,K up (Fig.~\ref{fig:phaseA}), $t_{50}$ within 10\% at 550--650\,K, and the same incubation
 (Fig.~\ref{fig:phaseAt}). At 500\,K, where no run reaches 0.65 in 2\,ns (0.51--0.59 at 2\,ns), both ZBL potentials
-are slower: $t_{50}$ 998 $\pm$ 29 and 1012 $\pm$ 26\,ps against 879 $\pm$ 69\,ps.
+are 13--15\% slower: $t_{50}$ 998 $\pm$ 29 and 1012 $\pm$ 26\,ps against 879 $\pm$ 69\,ps. At 700\,K each potential
+nucleates in one of three runs, and that run grows as a single grain, so its cluster growth rate is an interface
+velocity: 11.0\,m/s (\zbl) and 10.3\,m/s (\rzp) against 10.3 and 12.3\,m/s for the two single-grain \noz{} runs.
+The halt and end point (0.65) and the 500--700\,K grid therefore stand for both ZBL potentials.
+\end{sloppypar}
+
+$t_\text{nuc}$ is not compared across potentials: it is the time the largest cluster first reaches each potential's
+calibrated nucleated size, and those differ (at 650\,K, 280 atoms for \noz{} and 150 for \zbl). For \zbl{} at 550\,K
+the nucleated size (160) lies inside the glass's own cluster fluctuations (80--200 atoms in the first 40\,ps), and the
+grid verdict there reads TOO HOT; $t_\text{inc}$ and $x_a$ are normal, so this flags $t_\text{nuc}$, not crystallization
+during the heat.
 
 \section{Nucleation against carbon and temperature (\noz)}
 \begin{figure}[H]
@@ -251,7 +260,8 @@ directly but nucleation only as single events. From 650 to 700\,K, $t_\text{nuc}
 nucleation is fastest at 600\,K for every composition, and the interface velocity still rises at 700\,K.
 \item The interface velocity must come from segmented grains: the largest-cluster rate is dominated by coalescence.
 \item Carbon is rejected from the grains but, in the model, coarsens rather than refines them.
-\item The two ZBL potentials calibrate, ramp and (so far) anneal GST like \noz; their Phase A finishes in December 2026.
+\item The two ZBL potentials calibrate, ramp and anneal GST like \noz{} (t$_{50}$ within 10\% at 550--650\,K, 13--15\%
+slower at 500\,K, the same single-grain velocity at 700\,K).
 \end{itemize}
 
 \section{Caveats}

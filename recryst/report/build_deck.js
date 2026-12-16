@@ -120,12 +120,12 @@ async function main() {
   s.addNotes("20 K running mean. The crystal disorders again above about 850 K.");
 
   // 6. Phase A
-  s = content("Three potentials", "GST anneals: the ZBL potentials so far match");
+  s = content("Three potentials", "GST anneals: the ZBL potentials match");
   img(s, "phaseA_x0", MX, TOP + 0.05, W - 2 * MX, "x0 anneals per Ta and potential", 2.9);
   img(s, "phaseA_times", MX, TOP + 3.05, 6.4, "t_inc and t50 of the x0 anneals", 2.35);
-  bullets(s, ["t50 within 10% at 550–650 K; same incubation", "500 K: t50 998 / 1012 vs 879 ps (both ZBL slower)", "Status 15 Dec: 700 K and part of rushik still running"],
+  bullets(s, ["t50 within 10% at 550–650 K; same incubation", "500 K: t50 998 / 1012 vs 879 ps (13–15% slower)", "700 K: 1 of 3 nucleates; one grain, 10–11 m/s"],
           { x: MX + 6.7, y: TOP + 3.2, w: W - 2 * MX - 6.7, h: 2.2, fontSize: 14 });
-  s.addNotes("nequip_zbl finished 500-650 K; rushik_zbl_pairwise finished 500 K and 2 of 3 runs at 550 K. Figures to be refreshed when Phase A completes.");
+  s.addNotes("All 45 runs finished 16 Dec 2026. 700 K single-grain velocity: nequip_zbl 11.0, rushik_zbl_pairwise 10.3 m/s; nequip_no_zbl 10.3 and 12.3 m/s. t_nuc not compared across potentials (different calibrated nucleated sizes). XSTOP = X_END = 0.65 and the 500-700 K grid stand for both ZBL potentials.");
 
   // 7. Nucleation
   pres.addSection({ title: "nequip_no_zbl" });
@@ -176,7 +176,8 @@ async function main() {
   s.addText([
     { text: "Carbon delays nucleation 5–9× at 10% C and slows the interface 1.4–3× at 1–2.5% C", options: { bullet: true, breakLine: true } },
     { text: "Measure the interface velocity from grains: the largest cluster grows by coalescence", options: { bullet: true, breakLine: true } },
-    { text: "Carbon is rejected from the grains but coarsens them; the ZBL potentials so far agree", options: { bullet: true } },
+    { text: "Carbon is rejected from the grains but coarsens them", options: { bullet: true, breakLine: true } },
+    { text: "Both ZBL potentials anneal GST like nequip_no_zbl", options: { bullet: true } },
   ], { placeholder: "body", paraSpaceAfter: 8 });
   s.addNotes("Caveats: 3 replicas, one cell size; above 650 K one or two nucleation events per cell; v_flux is an early-growth value (up to xfracGST 0.45).");
 
