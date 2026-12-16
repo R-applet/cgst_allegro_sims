@@ -1,0 +1,116 @@
+# One displacement cascade, or its no-PKA control, from an equilibrated crystal (cascades/in.equil).
+# Method and the reasons for each number: cascades/README.md. In short:
+#   - NVE for every atom; optionally a Langevin layer of thickness `shell` at the box faces (shell 0 = pure NVE)
+#     that absorbs the pressure wave instead of letting it cross the periodic box back into the cascade
+#   - adaptive timestep (fix dt/reset): the fastest atom moves at most dt_xmax A per step, dt between 1e-6 and
+#     1e-3 ps; then a fixed 1 fs for the recovery
+#   - the PKA's velocity is SET (not added) to pka_vx/vy/vz (A/ps, from find_pka.py) after one force evaluation
+#   - three dump blocks with step-based cadence; dt is adaptive, so time comes from the thermo Time column, never
+#     from step*dt (analysis/cascade_*.py read it from the log)
+#
+# Variables (-var on the command line; submit.sh passes them from params/<MODEL_ID>.sh and find_pka.py):
+#   root, model        as every study (common/in.potential)
+#   equil              equil.data from in.equil
+#   out                cascade | control: the file prefix. control applies no kick: same start, same fixes and block
+#                      lengths, so it measures the background of the analysis (thermal hops, C motion)
+#   pka_id, pka_vx, pka_vy, pka_vz   the PKA (ignored for out = control)
+#   dt_xmax            max displacement per step, A (default 0.02; SURF used 0.05: up to 2 % energy drift at 10 keV)
+#   nstep_a, nstep_b   steps in block A (dump every 20) and B (every 100); defaults 2000 and 10000
+#   halt_hot           1 = end block B at the first 100-step check with no atom above 5 eV and skip block C (box
+#                      sizing runs); 0 (default) = full run
+#   tc_ps              block C length in ps at fixed 1 fs (default 20)
+#   shell, temp, lseed Langevin layer thickness (A, default 0 = off), its target T (K) and seed; damping 0.1 ps
+# Outputs in the current directory:
+#   <out>_ballistic.dump (A), <out>_medium.dump (B), <out>_coarse.dump (C): id type x y z c_ke (wrapped, sorted by id)
+#   <out>_final.data, log_<out>.lammps (the -log of submit.sh), <out>_etot.dat (block C: etotal, and the energy
+#   the Langevin layer removed, every 0.5 ps)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+atom_modify     map yes
+
+variable        dt_xmax   index 0.02
+variable        nstep_a   index 2000
+variable        nstep_b   index 10000
+variable        halt_hot  index 0
+variable        tc_ps     index 20
+variable        shell     index 0
+variable        temp      index 300
+variable        lseed     index 54321
+variable        pka_id    index 0
+if "(${out} != cascade) && (${out} != control)" then "print 'ERROR: out must be cascade or control'" "quit 1"
+if "(${out} == cascade) && (${pka_id} <= 0)" then "print 'ERROR: out cascade needs pka_id'" "quit 1"
+
+read_data       ${equil}
+variable        dt equal 0.001
+include         ${root}/common/in.potential
+
+compute         ke all ke/atom
+variable        hot atom c_ke>5.0
+compute         nhot all reduce sum v_hot
+compute         kemax all reduce max c_ke
+
+# ---------- integrators ----------
+fix             f_nve all nve
+fix             f_dt all dt/reset 1 1.0e-6 1.0e-3 ${dt_xmax} units box
+# elang = energy the Langevin layer has removed since the kick. LAMMPS restarts the fix's tally at every run, so
+# ebase carries the earlier blocks' total (set after each block below).
+variable        ebase equal 0
+variable        elang equal 0
+if "${shell} > 0" then &
+    "region r_core block $(xlo+v_shell) $(xhi-v_shell) $(ylo+v_shell) $(yhi-v_shell) $(zlo+v_shell) $(zhi-v_shell) units box" &
+    "group core region r_core" &
+    "group layer subtract all core" &
+    "fix f_lang layer langevin ${temp} ${temp} 0.1 ${lseed} tally yes" &
+    "variable elang equal v_ebase+f_f_lang" &
+    "print 'Langevin layer ${shell} A: $(count(layer)) atoms; NVE core $(count(core)) atoms'"
+
+thermo          100
+thermo_style    custom step time dt temp pe ke etotal press c_nhot c_kemax v_elang
+thermo_modify   flush yes
+
+# ---------- the kick ----------
+run             0
+if "${out} == cascade" then &
+    "group pka id ${pka_id}" &
+    "velocity pka set ${pka_vx} ${pka_vy} ${pka_vz} units box" &
+    "print 'PKA atom ${pka_id}: type $(type[v_pka_id]) KE $(0.5*mass[v_pka_id]*(vx[v_pka_id]^2+vy[v_pka_id]^2+vz[v_pka_id]^2)*1.0364269e-4:%.3f) eV after the kick'"
+run             0
+variable        e0 equal $(etotal)          # conserved reference: etotal + elang stays at e0 up to integration error
+
+# ---------- A: ballistic phase ----------
+dump            dA all custom 20 ${out}_ballistic.dump id type x y z c_ke
+dump_modify     dA sort id
+run             ${nstep_a}
+undump          dA
+variable        ebase equal $(v_elang)
+# Drift of block A, where the hard collisions are (post-SURF: dt_xmax 0.02 kept it <= 5 eV in 4 of 5 10 keV runs).
+# The absolute etotal means nothing (the model's energy reference is arbitrary), so there is no sign check.
+variable        driftA equal $(etotal+v_elang-v_e0)
+print           "Block A energy drift ${driftA} eV (etotal + removed by the layer, against the value after the kick)"
+if "$(abs(v_driftA)) > 10" then "print 'WARNING: block A drift above 10 eV: lower dt_xmax, or check close contacts'"
+
+# ---------- B: spike expansion ----------
+dump            dB all custom 100 ${out}_medium.dump id type x y z c_ke
+dump_modify     dB sort id
+variable        nh equal c_nhot
+if "${halt_hot} == 1" then "fix f_halt all halt 100 v_nh == 0 error continue"
+run             ${nstep_b}
+undump          dB
+variable        ebase equal $(v_elang)
+if "${halt_hot} == 1" then "unfix f_halt" "write_data ${out}_final.data" "print 'ALL DONE (${out}, halt_hot: no block C)'" "quit 0"
+
+# ---------- C: recovery at fixed 1 fs ----------
+unfix           f_dt
+timestep        0.001
+dump            dC all custom 500 ${out}_coarse.dump id type x y z c_ke
+dump_modify     dC sort id
+fix             etot all print 500 "$(time:%.4f) $(etotal:%.4f) $(v_elang:%.4f)" file ${out}_etot.dat screen no &
+                title "# time_ps etotal_eV E_removed_by_langevin_eV (etotal + E_removed is conserved)"
+run             $(round(v_tc_ps*1000))
+undump          dC
+unfix           etot
+
+write_data      ${out}_final.data
+print           "ALL DONE (${out})"

@@ -184,6 +184,33 @@ Independent of the other studies; needs only steps A–B. `phases/params/<MODEL_
    `phases/report/make_figures.py`, rebuild figures, PDF and slides (`phases/README.md`, Running), and update the
    numbers in `phases_report.tex` and `build_deck.js` from `metrics_compare.txt`.
 
+## cascades: displacement cascades (`cascades/`)
+Needs steps A–B only. Not run yet with any potential: `cascades/params/<MODEL_ID>.sh` are PROVISIONAL (SURF 2026 /
+post-SURF values, other potentials; `cascades/README.md`, Prior work). Name the model on every submission: the
+default `MODEL_ID` is `nequip_no_zbl`, which `params/nequip_no_zbl.sh` limits to `PKA_EV` ≤ 1 keV. Method:
+`cascades/README.md`.
+1. **Short-range repulsion:** `cd cascades/short_range && sbatch --export=ALL,MODEL_ID=<id> submit.sh` (10 dimer
+   scans, 1 GPU), then from the repository root `env/cgst-ana/bin/python analysis/cascade_dimer.py
+   cascades/runs/*/dimer/`. **Pass:** no `WELL` for any pair (exit status 0). A `WELL` or `SOFT` pair is a finding to
+   report, and a reason to watch that pair in the cascades (post-SURF: unphysical C–Sb/C–Ge wells, fast C recoils
+   flying hundreds of Å).
+2. **Pilot cascade** (x1 at 555, 300 K, 1 keV Sb on ⟨111⟩, cascade and control; ~2 h on 2 A100-40GB, estimated):
+   `python structures/build_supercells.py --nrep 5` from the repository root (once), then in `cascades/`
+   `sbatch --array=1 --export=ALL,MODEL_ID=<id>,MODE=both,PMIX_MCA_gds=hash submit.sh`.
+   **Pass:** `ALL DONE (cascade)` and `ALL DONE (control)` in the logs; `PKA atom ... KE 1000.000 eV after the kick`;
+   `Block A energy drift` in `log_cascade.lammps` a few eV at most (no `WARNING`), and in `cascade_etot.dat` etotal +
+   E_removed constant over block C; `analysis/cascade_extent.py <run dir>` says
+   `FITS` with no WARNING; `analysis/cascade_ws.py <run dir> <equil>/equil_snap.dump` says `FIT PASS` in
+   `ws_lattice.txt` and a far-field count ~0. Then record the measured cost and memory in `params/<MODEL_ID>.sh` and
+   drop PROVISIONAL.
+3. **Production:** replicas `--array=1-N` (r ≥ 2 launch at random sites; equilibrate first with
+   `--array=0 --export=ALL,...,STAGE=equil`, then the array with `--dependency=afterok:<job>`), and per study the
+   energies, species, temperatures or compositions through the environment (`PKA_EV`, `PKA_SPECIES`, `TEMP`, `CELL`).
+   Above ~1 keV size the box from `cascade_extent.py`'s `N_need` before the production runs (post-SURF: 10 keV needed
+   N = 11–13, ~0.6–1.0M atoms, more than one node: not yet tested with `common/run_lmp.sh`).
+4. **Write-up:** `cascades/results/<MODEL_ID>/RESULTS.md`; comparison report in `cascades/report/` once more than one
+   potential has run.
+
 ## What carries over, and what does not
 - Carries over: the inputs, scripts, analysis code and their tests; the Q4 criterion *form* (Ge/Sb/Te only); the
   10–25% v_growth window (early growth; it must stay below the grown-crystal plateau, so check it if a model's

@@ -1,0 +1,39 @@
+# Isolated-dimer scan E(r) of one element pair with the model: how hard the potential repels at the distances a
+# cascade reaches (0.2-1.5 A), compared with universal ZBL by analysis/cascade_dimer.py.
+# Ported from post-SURF gstc_C111_zbl_boxsizing/tests/dimer_scan_eval/dimer_scan.in (C-X pairs only there; every pair
+# here). There, the isolated dimer matched the same approach inside the crystal within a few % (crystal_scan.in).
+#
+# Variables: root, model (as every study); ti, tj = LAMMPS types (1 Ge, 2 Sb, 3 Te, 4 C); out = output file.
+# Atom 1 (type ti) at the origin, atom 2 (type tj) on +x from 0.20 to 7.00 A in 0.01 A steps; 40 A periodic box (images
+# >= 33 A away, beyond the 6 A cutoff). Output: r_A E_eV Fx2_eV_per_A (E absolute; the analysis takes it relative to
+# the last point, beyond the cutoff, i.e. two isolated atoms).
+
+units           metal
+atom_style      atomic
+boundary        p p p
+atom_modify     map yes
+
+region          box block -20 20 -20 20 -20 20
+create_box      4 box
+mass            1 72.63
+mass            2 121.76
+mass            3 127.60
+mass            4 12.011
+create_atoms    ${ti} single 0.0 0.0 0.0
+create_atoms    ${tj} single 1.0 0.0 0.0
+
+variable        dt equal 0.001
+include         ${root}/common/in.potential
+thermo_style    custom step pe
+thermo_modify   norm no
+thermo          1
+
+print           "# r_A E_eV Fx2_eV_per_A  (types ${ti}-${tj})" file ${out} screen no
+variable        i loop 681
+label           scan
+variable        r equal 0.19+0.01*${i}
+set             atom 2 x ${r}
+run             0 post no
+print           "${r} $(pe:%.8f) $(fx[2]:%.8f)" append ${out} screen no
+next            i
+jump            SELF scan
