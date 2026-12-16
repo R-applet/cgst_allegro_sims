@@ -1,0 +1,73 @@
+# Equilibrate a rocksalt supercell at ${temp} K for the cascades: the crystal every PKA of one (cell, size, temp,
+# model) is fired into. Three stages:
+#   0. minimize (removes the strain of the 3.015 A grid; the model's lattice is not the snapped one)
+#   1. NPT, isotropic, 0 bar, npt_ps (default 10): the model's own volume at ${temp} K. The box length is averaged
+#      over the second half and the box set to that mean (change_box ... remap), so the cascade starts at the
+#      mean volume, not at one instantaneous fluctuation
+#   2. NVT at that volume, nvt_ps (default 10): the cascade runs at constant volume
+# SURF 2026 used NPT 5 ps + NVT 15 ps at the last instantaneous NPT box (post_SURF/.../in.equil; cascades/README.md).
+#
+# Variables (-var on the command line; submit.sh passes them from params/<MODEL_ID>.sh):
+#   root   project root (absolute path)
+#   model  compiled model file ($MODEL from common/defaults.sh, per node type)
+#   dt     timestep in ps (DT from common/model.sh; production 2 fs)
+#   cell   x0 | x1 | x2p5 | x5 | x10 (structures/<size>/<cell>.data)
+#   size   supercell directory, e.g. 555 (python structures/build_supercells.py --nrep 5)
+#   temp   K
+#   seed   velocity seed
+#   npt_ps, nvt_ps  optional stage lengths (default 10 and 10)
+# Outputs in the current directory: equil.data (positions + velocities: the cascade's start), equil_snap.dump
+# (id type x y z, sorted by id: find_pka.py and the Wigner-Seitz reference, analysis/cascade_ws.py), equil.dat
+# (thermo every 0.1 ps), log.
+
+units           metal
+atom_style      atomic
+boundary        p p p
+
+variable        npt_ps    index 10
+variable        nvt_ps    index 10
+variable        Tdamp     equal 100*${dt}
+variable        Pdamp     equal 1000*${dt}
+variable        nps       equal round(1.0/${dt})            # steps per ps
+
+read_data       ${root}/structures/${size}/${cell}.data
+include         ${root}/common/in.potential
+
+# ---------- 0. minimize ----------
+thermo          100
+thermo_style    custom step pe press vol
+minimize        1.0e-6 1.0e-8 1000 10000
+reset_timestep  0
+
+velocity        all create ${temp} ${seed} mom yes rot yes dist gaussian
+thermo          $(round(0.1*v_nps))
+thermo_style    custom step time temp pe ke etotal press vol lx
+thermo_modify   flush yes
+fix             th all print $(round(0.1*v_nps)) "$(step) $(time:%.4f) $(temp:%.2f) $(pe:%.4f) $(press:%.1f) $(lx:%.5f)" &
+                file equil.dat screen no title "# step time_ps T_K pe_eV press_bar lx_A"
+
+# ---------- 1. NPT: the model's volume at temp ----------
+variable        n1 equal round(${npt_ps}*v_nps)
+variable        nhalf equal round(v_n1/2)
+fix             ens all npt temp ${temp} ${temp} ${Tdamp} iso 0.0 0.0 ${Pdamp}
+run             ${nhalf}
+variable        lx_now equal lx
+fix             lxavg all ave/time 10 1 10 v_lx_now ave running
+run             $(v_n1-v_nhalf)
+variable        lmean equal f_lxavg
+variable        lset  equal ${lmean}
+unfix           lxavg
+unfix           ens
+print           "NPT: mean box length over the second half ${lset} A (now $(lx:%.5f) A, P $(press:%.1f) bar)"
+change_box      all x final $(xlo) $(xlo+v_lset) y final $(ylo) $(ylo+v_lset) z final $(zlo) $(zlo+v_lset) remap units box
+
+# ---------- 2. NVT at the mean volume ----------
+fix             ens all nvt temp ${temp} ${temp} ${Tdamp}
+run             $(round(v_nvt_ps*v_nps))
+unfix           ens
+unfix           th
+print           "EQUIL: T $(temp:%.1f) K, P $(press:%.1f) bar, L $(lx:%.5f) A, $(atoms) atoms"
+
+write_data      equil.data
+write_dump      all custom equil_snap.dump id type x y z modify sort id
+print           "ALL DONE (equil)"

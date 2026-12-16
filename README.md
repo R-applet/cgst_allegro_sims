@@ -23,7 +23,7 @@ of the data). Each is compared with DFT and with the others. Their training conf
 | Recrystallization | `recryst/` | done: Phase B grid (5 compositions × 500–700 K × 3); C delays nucleation 5–9× at 10% C, slows the interface (v_flux from grains) 1.4–3× at 1–2.5% C, gives fewer, larger grains; 700 K extended (`recryst/results/nequip_no_zbl/RESULTS.md`); report and slides in `recryst/report/` | calibration (3.9/0.6/4), ramps and x0 Phase A done (2026-12-16): Tx as nequip_no_zbl, GST t50 within 10% at 550–650 K and 13–15% slower at 500 K, the same single-grain velocity at 700 K; params no longer provisional; no C anneals (`recryst/results/nequip_zbl/`) | the same (`recryst/results/rushik_zbl_pairwise/`) |
 | Coexistence | `coexistence/` | planned | — | — |
 | Phases | `phases/` | done: 8 DFT cells (amorphous, rocksalt, trigonal; 0–10% C) at 300 K vs DFT-MD; RDF and ADF close (R 0.05–0.08, ADF overlap 0.92–0.98), Ge/Sb/Te VDOS 0–9% soft, C VDOS overlap 0.61–0.72 (`phases/results/nequip_no_zbl/RESULTS.md`); at 0 bar the rocksalt crystal is as dense as the glass, trigonal +1.5% (all three potentials); comparison report and slides in `phases/report/` | done (2026-11-18): the same agreement with DFT as nequip_no_zbl within the seed spread (`phases/results/nequip_zbl/RESULTS.md`) | done (2026-11-18): the same agreement with DFT as the other two within the seed spread (`phases/results/rushik_zbl_pairwise/RESULTS.md`) |
-| Cascades | `cascades/` | planned | — | — |
+| Cascades | `cascades/` | scaffolded and logic-tested (2026-12-16), no run yet: method from the SURF 2026 / post-SURF cascade work (`/depot/prism/data/GST-cascades`) in `cascades/README.md`; first step the short-range scan (`RUNBOOK.md`, cascades) | — | — |
 
 ## Study layout
 Each study directory has:
@@ -70,6 +70,8 @@ potential, follow `RUNBOOK.md` A–B, then give each study a `params/<MODEL_ID>.
   - recrystallization: `recryst_summary.py`, `rate_compare.py`;
   - phases: `phases_compare.py` (RDF, ADF, VDOS vs DFT), `phases_npt.py` (0 bar densities), `build_dospt.sh` (builds
     DoSPT into `env/dospt/`);
+  - cascades: `cascade_extent.py` (containment), `cascade_ws.py` (Wigner–Seitz on the full lattice, control
+    subtracted), `cascade_dimer.py` (short-range repulsion vs ZBL), with the readers in `cascade_io.py`;
   - shared helpers: `runio.py` (run-output readers) and `bondorder.py` (Q4 crystallinity, matching
     `common/in.analysis`);
   - `latent_features.py` (exploratory, `tests/latent_feasibility/`) runs in the container.
