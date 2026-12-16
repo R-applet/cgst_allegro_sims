@@ -12,6 +12,12 @@
 x0_gatefail (gate_A2 1e9, a gate that cannot be met): LAMMPS exited non-zero; gate.txt reads passed 0; log.mq has
 the gate ERROR; the quench never started (no quench_start_ps, no amorphous_300K.data); runio.complete_runs skips
 the run and names the failed gate.
+x10_liquid (-var start liquid from x10/liquid_1500K.data): LAMMPS exited 0; stages.txt is start_from (that file),
+quench_start_ps 0, quench_end_ps, with no heat_* lines; the first mq.dat row is the liquid (T near 1500 K: velocities
+kept, not recreated at 300 K; PE within 0.02 eV/atom of x10's at its quench start); 12 snapshots, amorphous_300K.data,
+rdf_300K.dat and no liquid RDF; T near 300 K at quench end; mq_summary gives Tm_app and rho_l NaN, rho_a and
+xfracGST_a finite (Tg is NaN at this length for every run: the 12 ps test quench has fewer than 20 points);
+complete_runs keeps it.
 Writes RESULT.txt (one PASS/FAIL line per check, then the verdict) and exits 1 on any failure.
 Run with the analysis environment: ../../env/cgst-ana/bin/python check.py
 """
@@ -118,6 +124,39 @@ def run_checks():
         kept = complete_runs([HERE / "x0", r])
     check("x0_gatefail: complete_runs skips it and names the failed gate",
           kept == [HERE / "x0"] and "MSD gate failed" in buf.getvalue(), buf.getvalue().strip())
+
+    r, src = HERE / "x10_liquid", HERE / "x10"
+    status = (r / "exit_status.txt").read_text().strip() if (r / "exit_status.txt").exists() else "missing"
+    check("x10_liquid: LAMMPS exit status 0", status == "0", status)
+    if status != "0" or not (r / "stages.txt").exists():
+        return
+    st = kv(r / "stages.txt")
+    check("x10_liquid: stages.txt start_from, quench_start_ps 0, quench_end_ps, no heat_*",
+          list(st) == ["start_from", "quench_start_ps", "quench_end_ps"] and Path(st["start_from"]).resolve()
+          == (src / "liquid_1500K.data").resolve() and float(st["quench_start_ps"]) == 0, " ".join(st))
+    d, d0 = load_dat(r / "mq.dat"), load_dat(src / "mq.dat")
+    pe = [k for k in d if k.startswith("PE") or k.startswith("pe")]
+    t_q0 = float(kv(src / "stages.txt")["quench_start_ps"])
+    check("x10_liquid: first mq.dat row is the liquid (T near 1500 K)", abs(d["T_K"][0] - 1500) < 200, f"{d['T_K'][0]:.0f} K")
+    if pe:
+        dpe = abs(d[pe[0]][0] - d0[pe[0]][np.argmin(abs(d0["time_ps"] - t_q0))])
+        check("x10_liquid: PE at start matches x10 at its quench start", dpe < 0.02, f"{pe[0]} diff {dpe:.4f}")
+    else:
+        dh = abs(d["H_eV_per_atom"][0] - d0["H_eV_per_atom"][np.argmin(abs(d0["time_ps"] - t_q0))])
+        check("x10_liquid: H at start matches x10 at its quench start", dh < 0.02, f"dH {dh:.4f} eV/atom")
+    snaps = sorted(r.glob("snap_*K.data"))
+    check("x10_liquid: 12 snapshots, amorphous_300K.data, rdf_300K.dat, no liquid RDF",
+          len(snaps) == 12 and (r / "amorphous_300K.data").exists() and (r / "rdf_300K.dat").exists()
+          and not (r / "rdf_1500K.dat").exists(), f"{len(snaps)} snaps")
+    check("x10_liquid: T at quench end near 300 K", abs(T_at(d, float(st["quench_end_ps"])) - 300) < 100,
+          f"{T_at(d, float(st['quench_end_ps'])):.0f} K")
+    s = summarize(r, TSCALE)
+    check("x10_liquid: mq_summary Tm_app, rho_l NaN; rho_a, xfracGST_a finite",
+          np.isnan(s["Tm_app"]) and np.isnan(s["rho_l"]) and all(np.isfinite(s[k]) for k in ("rho_a", "xfracGST_a")),
+          f"rho_a {s['rho_a']:.3f} xfracGST_a {s['xfracGST_a']:.3f}")
+    with contextlib.redirect_stdout(io.StringIO()):
+        kept = complete_runs([r])
+    check("x10_liquid: complete_runs keeps it", kept == [r])
 
 
 try:

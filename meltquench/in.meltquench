@@ -31,6 +31,10 @@
 #   baro   optional, barostat coupling of every stage: iso (default) | aniso (non-cubic crystals: trigonal)
 #   stop_after optional: none (default, all stages) | heat (stop after stage 1, writing heated_<tmelt>K.data: the
 #          melting runs, which measure Tm_app only)
+#   start  optional: rocksalt (default, every stage) | liquid: data is a liquid_<tmelt>K.data written by an earlier run
+#          (positions and velocities); stages 0-2 are skipped and the run starts at the quench (stage 3), so it shares
+#          that run's liquid and differs only in qrate. That liquid passed its run's MSD gate (submit.sh START=liquid
+#          copies its gate.txt); stages.txt then has no heat_* lines and the run no liquid RDF.
 # Thermostat/barostat damping: Tdamp = 100 dt, Pdamp = 1000 dt (LAMMPS-recommended ratios).
 # Outputs in the run directory: mq.dat (every 1 ps; columns in common/in.analysis), log.mq, traj.lammpstrj.gz,
 # rdf_<tmelt>K.dat, rdf_300K.dat, liquid_<tmelt>K.data, snap_<T>K.data, amorphous_300K.data, gate.txt, stages.txt,
@@ -50,6 +54,8 @@ variable        gate_A2   index 100
 variable        data      index ${root}/structures/${size}/${cell}.data
 variable        baro      index iso
 variable        stop_after index none
+variable        start     index rocksalt
+if "(${start} != rocksalt) && (${start} != liquid)" then "print 'ERROR: start must be rocksalt or liquid'" "quit 1"
 if "(${baro} != iso) && (${baro} != aniso)" then "print 'ERROR: baro must be iso or aniso'" "quit 1"
 if "(${stop_after} != none) && (${stop_after} != heat)" then "print 'ERROR: stop_after must be none or heat'" "quit 1"
 variable        out       index mq
@@ -64,8 +70,9 @@ include         ${root}/common/in.potential
 # ---------- 0. minimize, equilibrate the crystal at 300 K ----------
 thermo          100
 thermo_style    custom step pe press vol
-minimize        1.0e-6 1.0e-8 1000 10000
-reset_timestep  0
+if "${start} == rocksalt" then &
+   "minimize        1.0e-6 1.0e-8 1000 10000" &
+   "reset_timestep  0"
 
 include         ${root}/common/in.analysis
 restart         $(round(50*v_tscale*v_nps)) mq.restart.a mq.restart.b
@@ -74,6 +81,7 @@ restart         $(round(50*v_tscale*v_nps)) mq.restart.a mq.restart.b
 variable        dump_hold equal round(5.0*${nps})
 dump            traj all custom ${dump_hold} traj.lammpstrj.gz id type x y z c_q4[1] c_ncb
 dump_modify     traj sort id element Ge Sb Te C
+if "${start} == liquid" then "jump SELF liquid_start"     # keep the liquid's velocities; go to the quench
 
 velocity        all create 300.0 ${seed} mom yes rot yes dist gaussian
 fix             npt all npt temp 300.0 300.0 ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
@@ -133,6 +141,10 @@ uncompute       hGe
 uncompute       hSb
 uncompute       hTe
 if "${nC} > 0" then "uncompute hC"
+label           liquid_start                                # start liquid: from here; rocksalt: falls through
+if "${start} == liquid" then &
+   "fix             npt all npt temp ${tmelt} ${tmelt} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}" &
+   "print           'start_from ${data}' file stages.txt"
 print           "quench_start_ps $(step*dt)" append stages.txt
 
 # ---------- 3. quench tmelt -> 300 K at qrate K/ps, 100 K per segment ----------

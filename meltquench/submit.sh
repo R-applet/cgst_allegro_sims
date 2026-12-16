@@ -16,6 +16,10 @@
 #   longer melt hold for every run (after an MSD-gate ERROR): --export=ALL,HOLD_PS=150
 #   444 on 3 A30s (24 GB each):       sbatch --constraint=B --gpus-per-node=3 --ntasks-per-node=3 --export=ALL,NGPU=3 ...
 #   trigonal melting (heat only):      sbatch --array=0 --export=ALL,PHASE=trig submit.sh    (x0 r1)
+#   requench a 10 K/ps liquid at 1 K/ps: sbatch --array=0,3,6,9,12 --export=ALL,QRATE=1,START=liquid submit.sh   (r1)
+# START: rocksalt (default) | liquid = start at the quench from runs/<MODEL_ID>/<cell>_q<LIQ_Q>_r<r>/liquid_<TMELT>K.data
+# (LIQ_Q default 10; in.meltquench -var start liquid), into runs/<MODEL_ID>/<cell>_q<QRATE>L_r<r>/ (L: requenched from
+# that liquid; same r = same liquid). Copies that run's gate.txt (the liquid passed it). The velocity seed is unused.
 # PHASE: rs (default) = the rocksalt melt-quench above; trig = melting from trigonal GST (structures/trig/<cell>.data,
 # structures/build_trig.py): stages 0-1 only (stop_after heat), aniso barostat, run dir runs/<MODEL_ID>/trig/<cell>_r<r>/,
 # same seeds as the rocksalt run of that index. Tm_app: analysis/mq_summary.py on the run dirs.
@@ -26,6 +30,9 @@
 # Velocity seed = 10007*(i+1) + QRATE, so every run has a different seed.
 set -euo pipefail
 PHASE=${PHASE:-rs}
+START=${START:-rocksalt}
+[ $START = rocksalt ] || [ $START = liquid ] || { echo "START must be rocksalt or liquid, not $START" >&2; exit 1; }
+[ $START = rocksalt ] || [ $PHASE = rs ] || { echo "START=liquid needs PHASE=rs" >&2; exit 1; }
 [ $PHASE = rs ] || [ $PHASE = trig ] || { echo "PHASE must be rs or trig, not $PHASE" >&2; exit 1; }
 cd $SLURM_SUBMIT_DIR
 ROOT=$(realpath ..)
@@ -49,7 +56,16 @@ if [ $PHASE = trig ]; then
     run=runs/$MODEL_ID/trig/${cell}_r${rep}
     extra=(-var data $data -var baro aniso -var stop_after heat)
 fi
+if [ $START = liquid ]; then
+    parent=$ROOT/meltquench/runs/$MODEL_ID/${cell}_q${LIQ_Q:-10}_r${rep}
+    data=$parent/liquid_${TMELT}K.data
+    [ -e $data ] && [ -e $parent/gate.txt ] || { echo "no $data or $parent/gate.txt" >&2; exit 1; }
+    run=runs/$MODEL_ID/${cell}_q${QRATE}L_r${rep}
+    [ ! -e $run/amorphous_300K.data ] || { echo "$run is already complete" >&2; exit 1; }
+    extra=(-var data $data -var start liquid)
+fi
 mkdir -p $run && cd $run
+[ $START = rocksalt ] || cp $parent/gate.txt gate.txt
 $ROOT/common/run_lmp.sh $SLURM_NTASKS -in $ROOT/meltquench/in.meltquench -log log.mq \
     -var root $ROOT -var cell $cell -var seed $((10007 * (i + 1) + QRATE)) -var qrate $QRATE -var dt $DT \
     -var model $MODEL -var hold_ps $HOLD_PS -var tmelt $TMELT -var size $SIZE "${extra[@]}"

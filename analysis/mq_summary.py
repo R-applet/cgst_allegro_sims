@@ -22,6 +22,9 @@ Per run directory (mq.dat, gate.txt, stages.txt, rdf_300K.dat, amorphous_300K.da
             (a crash or an energy drift in tests/dt is the other sign)
   hold_ps   the tmelt hold (gate.txt). A run that fails its MSD gate stops before the quench, so every complete run
             passed it; runs compared with each other must share hold_ps, and a WARNING is printed if they do not.
+Runs started from an earlier run's liquid (in.meltquench -var start liquid, meltquench/submit.sh START=liquid; dirs
+<cell>_q<qrate>L_r<rep>; stages.txt has start_from and no heat_* lines) have no heating ramp or tmelt hold: Tm_app,
+rho_l and rmin_l are NaN (read them from the run named in start_from); hold_ps is that run's (its gate.txt is copied).
 Heat-only runs (in.meltquench -var stop_after heat, e.g. the trigonal melting runs, meltquench/submit.sh PHASE=trig;
 marked by heated_<tmelt>K.data) report Tm_app only; their other columns are NaN.
 With --out DIR, also writes DIR/<group>_curves.dat: rho(T) and H(T) on the heating ramp and the quench in 10 K bins,
@@ -129,10 +132,15 @@ def summarize(run, tscale=1.0, rc=None):
     d = load_dat(run / "mq.dat")
     t, T, H = d["time_ps"], d["T_K"], d["H_eV_per_atom"]
     stages = dict(l.split() for l in (run / "stages.txt").read_text().splitlines() if l.strip())
-    t_heat0, t_heat1 = float(stages["heat_start_ps"]), float(stages["heat_end_ps"])
-    heat = (t >= t_heat0) & (t <= t_heat1)
-    dH = np.convolve(np.gradient(H[heat], t[heat]), np.ones(5) / 5, "same")
-    res = {"run": run.name, "Tm_app": T[heat][2:-2][np.argmax(dH[2:-2])]}
+    if "heat_start_ps" in stages:
+        t_heat0, t_heat1 = float(stages["heat_start_ps"]), float(stages["heat_end_ps"])
+        heat = (t >= t_heat0) & (t <= t_heat1)
+        dH = np.convolve(np.gradient(H[heat], t[heat]), np.ones(5) / 5, "same")
+        res = {"run": run.name, "Tm_app": T[heat][2:-2][np.argmax(dH[2:-2])]}
+    else:                                                         # start liquid: no heating ramp, no tmelt hold
+        t_heat1 = float(stages["quench_start_ps"])
+        heat = np.zeros_like(t, dtype=bool)
+        res = {"run": run.name, "Tm_app": np.nan}
     if "quench_start_ps" not in stages:                           # heat-only run (stop_after heat): Tm_app only
         res |= {"hold_ps": np.nan, "_rmin": {},
                 "_curves": {"heat": [binned(T[heat], d[c][heat]) for c in ("rho_gcc", "H_eV_per_atom")],
@@ -143,7 +151,7 @@ def summarize(run, tscale=1.0, rc=None):
     t_q0, t_q1 = float(stages["quench_start_ps"]), float(stages["quench_end_ps"])
     t_end = t.max()
     res["hold_ps"] = float(gate["hold_ps"])
-    res["rho_l"] = d["rho_gcc"][(t > t_heat1) & (t <= t_q0)].mean()
+    res["rho_l"] = d["rho_gcc"][(t > t_heat1) & (t <= t_q0)].mean() if heat.any() else np.nan
     final = t >= t_end - 50 * tscale
     res["rho_a"] = d["rho_gcc"][final].mean()
     res["xfrac_a"] = d["xfrac"][final].mean()

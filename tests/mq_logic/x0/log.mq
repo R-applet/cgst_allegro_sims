@@ -27,13 +27,22 @@ package kokkos newton on neigh half
 #   root   project root (absolute path)
 #   model  compiled model file (required: it must match the node's CPU type; submit scripts pass
 #          $MODEL from common/defaults.sh)
-#   dt     timestep in ps (tests/RESULTS.md, 1c)
+#   dt     timestep in ps (DT in common/model.sh, from tests/dt: test 1c)
 #   tscale optional, multiplies every duration and the MSD gate (testing only; 1 in production).
 #          Every stage must stay a whole number of ps (e.g. tscale 0.1 works with qrate 10).
 #   hold_ps optional, tmelt hold in ps before tscale (default 100; submit.sh passes HOLD_PS).
 #   tmelt  optional, melt temperature in K, a multiple of 100 (default 1500; submit.sh passes TMELT). Set it from
 #          the model's superheated melting point with margin (RUNBOOK.md, meltquench step 1); the same for every run.
 #   gate_A2 optional, MSD gate in A^2 before tscale (default 100; tests raise it to force a gate failure).
+#   data   optional, the starting structure (default structures/<size>/<cell>.data, rocksalt); the trigonal melting
+#          runs pass structures/trig/<cell>.data (submit.sh PHASE=trig)
+#   baro   optional, barostat coupling of every stage: iso (default) | aniso (non-cubic crystals: trigonal)
+#   stop_after optional: none (default, all stages) | heat (stop after stage 1, writing heated_<tmelt>K.data: the
+#          melting runs, which measure Tm_app only)
+#   start  optional: rocksalt (default, every stage) | liquid: data is a liquid_<tmelt>K.data written by an earlier run
+#          (positions and velocities); stages 0-2 are skipped and the run starts at the quench (stage 3), so it shares
+#          that run's liquid and differs only in qrate. That liquid passed its run's MSD gate (submit.sh START=liquid
+#          copies its gate.txt); stages.txt then has no heat_* lines and the run no liquid RDF.
 # Thermostat/barostat damping: Tdamp = 100 dt, Pdamp = 1000 dt (LAMMPS-recommended ratios).
 # Outputs in the run directory: mq.dat (every 1 ps; columns in common/in.analysis), log.mq, traj.lammpstrj.gz,
 # rdf_<tmelt>K.dat, rdf_300K.dat, liquid_<tmelt>K.data, snap_<T>K.data, amorphous_300K.data, gate.txt, stages.txt,
@@ -50,6 +59,16 @@ variable        tmelt     index 1500
 variable        nq        equal round((v_tmelt-300)/100)          # 100 K quench segments
 if "$(v_tmelt%100) != 0 || ${tmelt} <= 300" then "print 'ERROR: tmelt must be a multiple of 100 above 300 K'" "quit 1"
 variable        gate_A2   index 100
+variable        data      index ${root}/structures/${size}/${cell}.data
+variable        data      index /scratch/gilbreth/rapplet/cgst_allegro_sims/structures/${size}/${cell}.data
+variable        data      index /scratch/gilbreth/rapplet/cgst_allegro_sims/structures/111/${cell}.data
+variable        data      index /scratch/gilbreth/rapplet/cgst_allegro_sims/structures/111/x0.data
+variable        baro      index iso
+variable        stop_after index none
+variable        start     index rocksalt
+if "(${start} != rocksalt) && (${start} != liquid)" then "print 'ERROR: start must be rocksalt or liquid'" "quit 1"
+if "(${baro} != iso) && (${baro} != aniso)" then "print 'ERROR: baro must be iso or aniso'" "quit 1"
+if "(${stop_after} != none) && (${stop_after} != heat)" then "print 'ERROR: stop_after must be none or heat'" "quit 1"
 variable        out       index mq
 variable        thermo_ps index 1.0
 variable        Tdamp     equal 100*${dt}
@@ -59,29 +78,27 @@ variable        Pdamp     equal 1000*0.001
 variable        nps       equal round(1.0/${dt})                  # steps per ps
 variable        nps       equal round(1.0/0.001)                  
 
-read_data       ${root}/structures/${size}/${cell}.data
-read_data       /scratch/gilbreth/rapplet/cgst_allegro_sims/structures/${size}/${cell}.data
-read_data       /scratch/gilbreth/rapplet/cgst_allegro_sims/structures/111/${cell}.data
+read_data       ${data}
 read_data       /scratch/gilbreth/rapplet/cgst_allegro_sims/structures/111/x0.data
 Reading data file ...
   orthogonal box = (0 0 0) to (24.12 24.12 24.12)
   1 by 1 by 1 MPI processor grid
   reading atoms ...
   461 atoms
-  read_data CPU = 0.033 seconds
+  read_data CPU = 0.098 seconds
 include         ${root}/common/in.potential
 include         /scratch/gilbreth/rapplet/cgst_allegro_sims/common/in.potential
 # Shared potential, neighbor and group setup for every run in this project.
 # Include after read_data / read_restart. Caller must define:
-#   model   path to the compiled Allegro model (models/$MODEL_ID[.G|.N].nequip.pt2, from common/defaults.sh)
-#   dt      timestep in ps (production value: common/defaults.sh; justified by tests/RESULTS.md, 1c)
+#   model   path to the compiled Allegro model (models/$MODEL_ID[.G|.N|.K].nequip.pt2, from common/defaults.sh)
+#   dt      timestep in ps (production value: DT in common/model.sh, per model from tests/dt, test 1c)
 # Type order is fixed by the model: 1 Ge, 2 Sb, 3 Te, 4 C (type 4 exists even when there is no C).
 
 newton          on
 
 pair_style      allegro
 pair_coeff      * * ${model} Ge Sb Te C     # model cutoff 6.0 A
-pair_coeff      * * /scratch/gilbreth/rapplet/cgst_allegro_sims/models/nozbl_paw.N.nequip.pt2 Ge Sb Te C     
+pair_coeff      * * /scratch/gilbreth/rapplet/cgst_allegro_sims/models/nequip_no_zbl.nequip.pt2 Ge Sb Te C     
 
 neighbor        1.0 bin
 neigh_modify    delay 0 every 1 check yes
@@ -105,6 +122,7 @@ timestep        0.001
 # ---------- 0. minimize, equilibrate the crystal at 300 K ----------
 thermo          100
 thermo_style    custom step pe press vol
+if "${start} == rocksalt" then    "minimize        1.0e-6 1.0e-8 1000 10000"    "reset_timestep  0"
 minimize        1.0e-6 1.0e-8 1000 10000
 
 CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE
@@ -144,14 +162,14 @@ Per MPI rank memory allocation (min/avg/max) = 4.609 | 4.609 | 4.609 Mbytes
    Step         PotEng         Press          Volume    
          0  -92.278349     -5187.4844      14032.399    
         29  -113.56408     -7481.1772      14032.399    
-Loop time of 0.159758 on 1 procs for 29 steps with 461 atoms
+Loop time of 0.269159 on 1 procs for 29 steps with 461 atoms
 
-85.9% CPU use with 1 MPI tasks x 1 OpenMP threads
+95.3% CPU use with 1 MPI tasks x 1 OpenMP threads
 
 Minimization stats:
   Stopping criterion = energy tolerance
   Energy initial, next-to-last, final = 
-     -92.2783488007275  -113.563994990002   -113.56408348902
+     -92.2783488007275  -113.563994989999  -113.564083489021
   Force two-norm initial, final = 12.428204 0.021624367
   Force max component initial, final = 1.5761812 0.0061126145
   Final line search alpha, max atom move = 1 0.0061126145
@@ -160,12 +178,12 @@ Minimization stats:
 MPI task timing breakdown:
 Section |  min time  |  avg time  |  max time  |%varavg| %total
 ---------------------------------------------------------------
-Pair    | 0.13237    | 0.13237    | 0.13237    |   0.0 | 82.86
-Neigh   | 0.00066843 | 0.00066843 | 0.00066843 |   0.0 |  0.42
-Comm    | 0.0033509  | 0.0033509  | 0.0033509  |   0.0 |  2.10
+Pair    | 0.24183    | 0.24183    | 0.24183    |   0.0 | 89.85
+Neigh   | 0.00084098 | 0.00084098 | 0.00084098 |   0.0 |  0.31
+Comm    | 0.0042841  | 0.0042841  | 0.0042841  |   0.0 |  1.59
 Output  | 0          | 0          | 0          |   0.0 |  0.00
 Modify  | 0          | 0          | 0          |   0.0 |  0.00
-Other   |            | 0.02337    |            |       | 14.63
+Other   |            | 0.0222     |            |       |  8.25
 
 Nlocal:            461 ave         461 max         461 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
@@ -262,10 +280,12 @@ variable        dump_hold equal round(5.0*1000)
 dump            traj all custom ${dump_hold} traj.lammpstrj.gz id type x y z c_q4[1] c_ncb
 dump            traj all custom 5000 traj.lammpstrj.gz id type x y z c_q4[1] c_ncb
 dump_modify     traj sort id element Ge Sb Te C
+if "${start} == liquid" then "jump SELF liquid_start"     # keep the liquid's velocities; go to the quench
 
 velocity        all create 300.0 ${seed} mom yes rot yes dist gaussian
 velocity        all create 300.0 12345 mom yes rot yes dist gaussian
-fix             npt all npt temp 300.0 300.0 ${Tdamp} iso 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 300.0 300.0 ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 300.0 300.0 0.1 ${baro} 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 300.0 300.0 0.1 iso 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 300.0 300.0 0.1 iso 0.0 0.0 1
 run             $(round(20*v_tscale*v_nps))
@@ -296,23 +316,23 @@ WARNING: Fix STORE/ATOM not (yet) compatible with Kokkos sorting on device (src/
 WARNING: Fix with atom-based arrays not (yet) compatible with Kokkos sorting on device, switching to legacy host sorting (src/KOKKOS/atom_kokkos.cpp:225)
 Per MPI rank memory allocation (min/avg/max) = 8.205 | 8.205 | 8.205 Mbytes
    Step          Time           Temp          Press          Volume         v_Vat         Density         v_PEat         v_Hat        c_msdGe[4]     c_msdSb[4]     c_msdTe[4]       v_msdC        v_xfrac       v_xfracGST  
-         0   0              300           -6123.3925      14032.399      30.439042      6.226269      -0.24634291    -0.32398461     1.265271e-29   6.3108872e-30  1.5851174e-29  0              0.93709328     0.93709328   
+         0   0              300           -6123.3925      14032.399      30.439042      6.226269      -0.24634291    -0.32398461     3.1863793e-30  1.5930395e-29  1.9055921e-29  0              0.93709328     0.93709328   
       1000   1              295.39375      841.166        14004.115      30.37769       6.2388438     -0.21044442    -0.15639587     0.065156901    0.048298427    0.038214734    0              0.93492408     0.93492408   
       2000   2              293.81048     -2107.2179      14087.889      30.559412      6.2017445     -0.20796195    -0.21025876     0.055205263    0.051355123    0.045114578    0              0.93492408     0.93492408   
-Loop time of 4.6231 on 1 procs for 2000 steps with 461 atoms
+Loop time of 7.48188 on 1 procs for 2000 steps with 461 atoms
 
-Performance: 37.377 ns/day, 0.642 hours/ns, 432.610 timesteps/s, 199.433 katom-step/s
-99.3% CPU use with 1 MPI tasks x 1 OpenMP threads
+Performance: 23.096 ns/day, 1.039 hours/ns, 267.312 timesteps/s, 123.231 katom-step/s
+99.2% CPU use with 1 MPI tasks x 1 OpenMP threads
 
 MPI task timing breakdown:
 Section |  min time  |  avg time  |  max time  |%varavg| %total
 ---------------------------------------------------------------
-Pair    | 4.0748     | 4.0748     | 4.0748     |   0.0 | 88.14
-Neigh   | 0.015034   | 0.015034   | 0.015034   |   0.0 |  0.33
-Comm    | 0.12423    | 0.12423    | 0.12423    |   0.0 |  2.69
-Output  | 0.0044842  | 0.0044842  | 0.0044842  |   0.0 |  0.10
-Modify  | 0.29122    | 0.29122    | 0.29122    |   0.0 |  6.30
-Other   |            | 0.1133     |            |       |  2.45
+Pair    | 6.8164     | 6.8164     | 6.8164     |   0.0 | 91.11
+Neigh   | 0.015697   | 0.015697   | 0.015697   |   0.0 |  0.21
+Comm    | 0.15307    | 0.15307    | 0.15307    |   0.0 |  2.05
+Output  | 0.0044504  | 0.0044504  | 0.0044504  |   0.0 |  0.06
+Modify  | 0.3564     | 0.3564     | 0.3564     |   0.0 |  4.76
+Other   |            | 0.1359     |            |       |  1.82
 
 Nlocal:            461 ave         461 max         461 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
@@ -334,8 +354,9 @@ heat_start_ps 2
 dump_modify     traj every ${nps}
 dump_modify     traj every 1000
 unfix           npt
-fix             npt all npt temp 300.0 ${tmelt} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 300.0 1500 ${Tdamp} iso 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 300.0 ${tmelt} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 300.0 1500 ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 300.0 1500 0.1 ${baro} 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 300.0 1500 0.1 iso 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 300.0 1500 0.1 iso 0.0 0.0 1
 run             $(round((v_tmelt-300)/10*v_tscale*v_nps))
@@ -347,54 +368,56 @@ Per MPI rank memory allocation (min/avg/max) = 9.435 | 9.435 | 9.435 Mbytes
       2000   2              293.81048     -2107.2179      14087.889      30.559412      6.2017445     -0.20796195    -0.21025876     0.055205263    0.051355123    0.045114578    0              0.93492408     0.93492408   
       3000   3              367.03761     -888.7869       14138.189      30.668522      6.1796804     -0.19325492    -0.16292746     0.10117251     0.065146192    0.065395971    0              0.94143167     0.94143167   
       4000   4              475.71564     -1713.7156      14255.041      30.921998      6.1290239     -0.17919377    -0.15091079     0.12215425     0.090165306    0.090638629    0              0.94143167     0.94143167   
-      5000   5              597.88455      242.21512      14282.365      30.981268      6.1172986     -0.16231761    -0.080518893    0.15592654     0.12351467     0.1122353      0              0.93058568     0.93058568   
+      5000   5              597.88455      242.21511      14282.365      30.981268      6.1172986     -0.16231761    -0.080518893    0.15592654     0.12351467     0.1122353      0              0.93058568     0.93058568   
       6000   6              699.65413      1238.5654      14381.679      31.196701      6.0750547     -0.15099795    -0.036640067    0.17976294     0.13116129     0.14443922     0              0.9175705      0.9175705    
-      7000   7              806.75133     -283.51442      14449.454      31.343718      6.0465597     -0.13477625    -0.036268112    0.20800067     0.18096646     0.16388504     0              0.92190889     0.92190889   
-      8000   8              877.37816      1601.0559      14514.751      31.485359      6.0193586     -0.11206298     0.032564376    0.2507946      0.19683527     0.20681668     0              0.92841649     0.92841649   
-      9000   9              997.65554      2542.6323      14552.601      31.567464      6.0037025     -0.09519603     0.083578469    0.28745585     0.25227333     0.27036898     0              0.89804772     0.89804772   
-     10000   10             1072.3364     -2216.4837      14740.011      31.973993      5.9273692     -0.069415993    0.024660219    0.48027084     0.40796415     0.36310487     0              0.835141       0.835141     
-     11000   11             1127.1899     -3142.7096      15276.652      33.138073      5.7191516     -0.012645221    0.067738292    0.7251396      0.66488226     0.64586238     0              0.670282       0.670282     
-     12000   12             1237.2256      1322.599       15143.338      32.84889       5.7694999      0.039228102    0.22592197     1.3045396      1.3793792      1.3683778      0              0.46854664     0.46854664   
-     13000   13             1386.6943      1957.4008      15361.688      33.322533      5.6874928      0.12488546     0.34445154     4.5464238      4.377971       3.8207783      0              0.04989154     0.04989154   
-     14000   14             1448.2639      4712.883       15499.42       33.621302      5.636952       0.14734166     0.43303713     12.298831      9.3724813      9.4706122      0              0.013015184    0.013015184  
-Loop time of 27.9857 on 1 procs for 12000 steps with 461 atoms
+      7000   7              806.75133     -283.51442      14449.454      31.343718      6.0465597     -0.13477625    -0.036268112    0.20800068     0.18096646     0.16388504     0              0.92190889     0.92190889   
+      8000   8              877.37816      1601.0563      14514.751      31.485359      6.0193586     -0.11206298     0.032564382    0.25079459     0.19683527     0.20681668     0              0.92841649     0.92841649   
+      9000   9              997.65563      2542.6435      14552.601      31.567464      6.0037025     -0.095196013    0.083578718    0.28745584     0.25227334     0.27036911     0              0.89804772     0.89804772   
+     10000   10             1072.3413     -2216.816       14740.011      31.973993      5.9273693     -0.069416273    0.02465394     0.48026959     0.4079629      0.36310339     0              0.835141       0.835141     
+     11000   11             1127.2344     -3134.7765      15276.335      33.137386      5.7192702     -0.012670724    0.067883956    0.72518153     0.66452766     0.64589091     0              0.670282       0.670282     
+     12000   12             1249.2688      661.48787      15158.899      32.882645      5.7635773      0.038977848    0.21368443     1.3029899      1.378859       1.3389963      0              0.48806941     0.48806941   
+     13000   13             1402.5693     -814.51663      15595.008      33.828651      5.6024009      0.13344819     0.29715338     4.7955329      4.5302837      4.3227124      0              0.062906725    0.062906725  
+     14000   14             1437.094      -298.59707      15895.052      34.479505      5.4966469      0.17581038     0.35474047     12.676584      9.8893203      10.728037      0              0.010845987    0.010845987  
+Loop time of 45.3965 on 1 procs for 12000 steps with 461 atoms
 
-Performance: 37.048 ns/day, 0.648 hours/ns, 428.791 timesteps/s, 197.673 katom-step/s
-99.2% CPU use with 1 MPI tasks x 1 OpenMP threads
+Performance: 22.839 ns/day, 1.051 hours/ns, 264.338 timesteps/s, 121.860 katom-step/s
+99.5% CPU use with 1 MPI tasks x 1 OpenMP threads
 
 MPI task timing breakdown:
 Section |  min time  |  avg time  |  max time  |%varavg| %total
 ---------------------------------------------------------------
-Pair    | 24.522     | 24.522     | 24.522     |   0.0 | 87.62
-Neigh   | 0.16299    | 0.16299    | 0.16299    |   0.0 |  0.58
-Comm    | 0.79318    | 0.79318    | 0.79318    |   0.0 |  2.83
-Output  | 0.062884   | 0.062884   | 0.062884   |   0.0 |  0.22
-Modify  | 1.7289     | 1.7289     | 1.7289     |   0.0 |  6.18
-Other   |            | 0.7158     |            |       |  2.56
+Pair    | 41.186     | 41.186     | 41.186     |   0.0 | 90.72
+Neigh   | 0.17114    | 0.17114    | 0.17114    |   0.0 |  0.38
+Comm    | 0.97425    | 0.97425    | 0.97425    |   0.0 |  2.15
+Output  | 0.065458   | 0.065458   | 0.065458   |   0.0 |  0.14
+Modify  | 2.1482     | 2.1482     | 2.1482     |   0.0 |  4.73
+Other   |            | 0.8516     |            |       |  1.88
 
 Nlocal:            461 ave         461 max         461 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-Nghost:           1429 ave        1429 max        1429 min
+Nghost:           1421 ave        1421 max        1421 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 Neighs:              0 ave           0 max           0 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-FullNghs:        19388 ave       19388 max       19388 min
+FullNghs:        18980 ave       18980 max       18980 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 
-Total # of neighbors = 19388
-Ave neighs/atom = 42.056399
-Neighbor list builds = 267
+Total # of neighbors = 18980
+Ave neighs/atom = 41.171367
+Neighbor list builds = 268
 Dangerous builds = 0
 print           "heat_end_ps $(step*dt)" append stages.txt
 heat_end_ps 14
+if "${stop_after} == heat" then    "write_data      heated_${tmelt}K.data"    "print           'stop_after heat: stopped after stage 1 (heating)'"    "quit 0"
 
 # ---------- 2. hold tmelt for hold_ps; the MSD gate checks that the liquid has decorrelated ----------
 dump_modify     traj every ${dump_hold}
 dump_modify     traj every 5000
 unfix           npt
-fix             npt all npt temp ${tmelt} ${tmelt} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 1500 ${tmelt} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 1500 1500 ${Tdamp} iso 0.0 0.0 ${Pdamp}
+fix             npt all npt temp ${tmelt} ${tmelt} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 1500 ${tmelt} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 1500 1500 ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 1500 1500 0.1 ${baro} 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 1500 1500 0.1 iso 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 1500 1500 0.1 iso 0.0 0.0 1
 # MSD measured from the start of the hold (the in.analysis MSDs start at step 0 and include the crystal)
@@ -418,53 +441,53 @@ WARNING: Fix STORE/ATOM not (yet) compatible with Kokkos sorting on device (src/
 WARNING: Fix with atom-based arrays not (yet) compatible with Kokkos sorting on device, switching to legacy host sorting (src/KOKKOS/atom_kokkos.cpp:225)
 Per MPI rank memory allocation (min/avg/max) = 10.63 | 10.63 | 10.63 Mbytes
    Step          Time           Temp          Press          Volume         v_Vat         Density         v_PEat         v_Hat        c_msdGe[4]     c_msdSb[4]     c_msdTe[4]       v_msdC        v_xfrac       v_xfracGST  
-     14000   14             1448.2639      4712.883       15499.42       33.621302      5.636952       0.14734166     0.43303713     12.298831      9.3724813      9.4706122      0              0.013015184    0.013015184  
-     15000   15             1444.1513     -2282.4892      15820.673      34.318162      5.5224887      0.16492087     0.30229689     19.923483      16.194375      16.288008      0              0.013015184    0.013015184  
-     16000   16             1534.027       698.93727      15682.93       34.019371      5.5709927      0.1564577      0.36915681     28.864414      23.488576      25.266805      0              0.0065075922   0.0065075922 
-     17000   17             1553.5239     -1902.4971      16246.906      35.242747      5.3776077      0.16860778     0.32713207     39.097799      33.91321       35.176192      0              0.019522777    0.019522777  
-     18000   18             1552.0255      724.41513      15941.44       34.580131      5.4806521      0.17696121     0.39277629     46.537776      42.113552      43.116756      0              0.0086767896   0.0086767896 
-     19000   19             1513.6626     -682.46732      16114.28       34.955054      5.4218674      0.17659215     0.35693443     59.928809      48.468071      51.447122      0              0.015184382    0.015184382  
-     20000   20             1483.4072     -1724.6041      16178.005      35.093285      5.4005108      0.19490864     0.34846326     67.327026      54.31136       57.231687      0              0.010845987    0.010845987  
-     21000   21             1426.2481     -533.66487      16249.162      35.24764       5.3768611      0.18732222     0.3595388      74.449958      67.06065       65.898399      0              0.023861171    0.023861171  
-     22000   22             1468.4557     -3665.8153      16296.073      35.349399      5.361383       0.17452833     0.28304917     89.659185      74.39535       72.952312      0              0.0043383948   0.0043383948 
-Loop time of 18.7773 on 1 procs for 8000 steps with 461 atoms
+     14000   14             1437.094      -298.59707      15895.052      34.479505      5.4966469      0.17581038     0.35474047     12.676584      9.8893203      10.728037      0              0.010845987    0.010845987  
+     15000   15             1586.7672      1386.9874      15874.457      34.434831      5.503778       0.18098557     0.41545628     21.906674      19.099415      18.682235      0              0.0021691974   0.0021691974 
+     16000   16             1503.4466      1358.588       15772.959      34.214662      5.5391945      0.1702868      0.39321378     29.757822      28.838329      26.207919      0              0.019522777    0.019522777  
+     17000   17             1580.7232      900.36325      15942.254      34.581896      5.4803723      0.17041224     0.39372726     38.294437      36.346368      32.778714      0              0.015184382    0.015184382  
+     18000   18             1508.215       1774.9185      15884.549      34.456722      5.5002813      0.17413        0.40683094     50.302324      43.918278      41.180412      0              0.0086767896   0.0086767896 
+     19000   19             1429.0905     -980.83533      16098.981      34.921869      5.4270196      0.19102334     0.35396828     59.756675      55.157729      49.36212       0              0.0065075922   0.0065075922 
+     20000   20             1412.8229     -4995.2337      16248.091      35.245316      5.3772157      0.18513002     0.25746844     68.66697       63.446197      57.628052      0              0.0065075922   0.0065075922 
+     21000   21             1485.7402     -1429.4178      15801.002      34.275493      5.5293637      0.1574688      0.31851956     75.918458      64.95418       64.802191      0              0.0065075922   0.0065075922 
+     22000   22             1500.0453     -194.67945      15892.854      34.474738      5.497407       0.18117957     0.37046604     87.581705      71.924456      72.765432      0              0.0043383948   0.0043383948 
+Loop time of 30.493 on 1 procs for 8000 steps with 461 atoms
 
-Performance: 36.810 ns/day, 0.652 hours/ns, 426.046 timesteps/s, 196.407 katom-step/s
-99.2% CPU use with 1 MPI tasks x 1 OpenMP threads
+Performance: 22.668 ns/day, 1.059 hours/ns, 262.356 timesteps/s, 120.946 katom-step/s
+99.5% CPU use with 1 MPI tasks x 1 OpenMP threads
 
 MPI task timing breakdown:
 Section |  min time  |  avg time  |  max time  |%varavg| %total
 ---------------------------------------------------------------
-Pair    | 16.412     | 16.412     | 16.412     |   0.0 | 87.40
-Neigh   | 0.13865    | 0.13865    | 0.13865    |   0.0 |  0.74
-Comm    | 0.5462     | 0.5462     | 0.5462     |   0.0 |  2.91
-Output  | 0.024353   | 0.024353   | 0.024353   |   0.0 |  0.13
-Modify  | 1.163      | 1.163      | 1.163      |   0.0 |  6.19
-Other   |            | 0.4932     |            |       |  2.63
+Pair    | 27.633     | 27.633     | 27.633     |   0.0 | 90.62
+Neigh   | 0.14343    | 0.14343    | 0.14343    |   0.0 |  0.47
+Comm    | 0.66864    | 0.66864    | 0.66864    |   0.0 |  2.19
+Output  | 0.024964   | 0.024964   | 0.024964   |   0.0 |  0.08
+Modify  | 1.4373     | 1.4373     | 1.4373     |   0.0 |  4.71
+Other   |            | 0.5859     |            |       |  1.92
 
 Nlocal:            461 ave         461 max         461 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-Nghost:           1415 ave        1415 max        1415 min
+Nghost:           1433 ave        1433 max        1433 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 Neighs:              0 ave           0 max           0 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-FullNghs:        18406 ave       18406 max       18406 min
+FullNghs:        18852 ave       18852 max       18852 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 
-Total # of neighbors = 18406
-Ave neighs/atom = 39.926247
-Neighbor list builds = 238
+Total # of neighbors = 18852
+Ave neighs/atom = 40.893709
+Neighbor list builds = 232
 Dangerous builds = 0
 # gate.txt: hold length (ps, before tscale), the smallest per-species MSD over the first hold_ps-20 ps, the gate it
 # was compared with (gate_A2 x tscale), and passed (1/0)
 variable        hmin_now equal ${hmin}
-variable        hmin_now equal 60.6777513383926
+variable        hmin_now equal 59.1040217006146
 variable        gate_now equal $(v_gate_A2*v_tscale)
 variable        gate_now equal 10
 variable        passed   equal $(v_hmin_now>=v_gate_now)
 variable        passed   equal 1
 print           "hold_ps ${hold_ps} min_species_msd_A2 $(v_hmin_now:%.1f) gate_A2 $(v_gate_now:%.6g) passed ${passed}"                 file gate.txt
-hold_ps 100 min_species_msd_A2 60.7 gate_A2 10 passed 1
+hold_ps 100 min_species_msd_A2 59.1 gate_A2 10 passed 1
 if "${passed} == 0" then    "print 'ERROR: MSD gate not met within the ${tmelt} K hold; rerun every composition with a longer hold_ps (HOLD_PS)'"    "quit 1"
 # last 20 ps of the hold: liquid RDF
 variable        rdf_ps   index $(20*v_tscale)
@@ -481,7 +504,7 @@ include         /scratch/gilbreth/rapplet/cgst_allegro_sims/common/in.rdf
 # Sb-Sb Sb-Te Sb-C Te-Te Te-C C-C), each with its running coordination number. 300 bins to 6.0 A.
 #
 # fix ave/time only writes on timesteps that are multiples of Nfreq, and only when the whole sampling window
-# lies after the fix was defined. The example run in md_meltquench lost its RDF for this reason. So first run
+# lies after the fix was defined. An early example run lost its RDF for this reason. So first run
 # "pad" steps up to the next multiple of Nfreq, then define the fix and run exactly one window.
 
 variable        rdf_N   equal round(${rdf_ps}/${dt})        # window length (steps) = Nfreq
@@ -530,10 +553,10 @@ WARNING: Fix STORE/ATOM not (yet) compatible with Kokkos sorting on device (src/
 WARNING: Fix with atom-based arrays not (yet) compatible with Kokkos sorting on device, switching to legacy host sorting (src/KOKKOS/atom_kokkos.cpp:225)
 Per MPI rank memory allocation (min/avg/max) = 11.21 | 11.21 | 11.21 Mbytes
    Step          Time           Temp          Press          Volume         v_Vat         Density         v_PEat         v_Hat        c_msdGe[4]     c_msdSb[4]     c_msdTe[4]       v_msdC        v_xfrac       v_xfracGST  
-     22000   22             1468.4557     -3665.8153      16296.073      35.349399      5.361383       0.17452833     0.28304917     89.659185      74.39535       72.952312      0              0.0043383948   0.0043383948 
-Loop time of 0.000259045 on 1 procs for 0 steps with 461 atoms
+     22000   22             1500.0453     -194.67945      15892.854      34.474738      5.497407       0.18117957     0.37046604     87.581705      71.924456      72.765432      0              0.0043383948   0.0043383948 
+Loop time of 0.000303042 on 1 procs for 0 steps with 461 atoms
 
-96.5% CPU use with 1 MPI tasks x 1 OpenMP threads
+100.3% CPU use with 1 MPI tasks x 1 OpenMP threads
 
 MPI task timing breakdown:
 Section |  min time  |  avg time  |  max time  |%varavg| %total
@@ -543,19 +566,19 @@ Neigh   | 0          | 0          | 0          |   0.0 |  0.00
 Comm    | 0          | 0          | 0          |   0.0 |  0.00
 Output  | 0          | 0          | 0          |   0.0 |  0.00
 Modify  | 0          | 0          | 0          |   0.0 |  0.00
-Other   |            | 0.000259   |            |       |100.00
+Other   |            | 0.000303   |            |       |100.00
 
 Nlocal:            461 ave         461 max         461 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-Nghost:           1417 ave        1417 max        1417 min
+Nghost:           1430 ave        1430 max        1430 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 Neighs:              0 ave           0 max           0 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-FullNghs:        18418 ave       18418 max       18418 min
+FullNghs:        18872 ave       18872 max       18872 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 
-Total # of neighbors = 18418
-Ave neighs/atom = 39.952278
+Total # of neighbors = 18872
+Ave neighs/atom = 40.937093
 Neighbor list builds = 0
 Dangerous builds = 0
 fix             rdf all ave/time ${rdf_nev} ${rdf_nrep} ${rdf_N} c_rdf[*] file ${rdf_file} mode vector
@@ -569,35 +592,35 @@ WARNING: Fix STORE/ATOM not (yet) compatible with Kokkos sorting on device (src/
 WARNING: Fix with atom-based arrays not (yet) compatible with Kokkos sorting on device, switching to legacy host sorting (src/KOKKOS/atom_kokkos.cpp:225)
 Per MPI rank memory allocation (min/avg/max) = 11.21 | 11.21 | 11.21 Mbytes
    Step          Time           Temp          Press          Volume         v_Vat         Density         v_PEat         v_Hat        c_msdGe[4]     c_msdSb[4]     c_msdTe[4]       v_msdC        v_xfrac       v_xfracGST  
-     22000   22             1468.4557     -3665.8153      16296.073      35.349399      5.361383       0.17452833     0.28304917     89.659185      74.39535       72.952312      0              0.0043383948   0.0043383948 
-     23000   23             1511.4578     -3295.2885      15918.201      34.52972       5.4886535      0.17442019     0.29834839     95.838815      86.287521      79.467269      0              0.017353579    0.017353579  
-     24000   24             1532.7572     -1488.1186      15901.212      34.492868      5.4945174      0.18009224     0.34574955     104.42975      92.295384      87.937011      0              0.019522777    0.019522777  
-Loop time of 4.74738 on 1 procs for 2000 steps with 461 atoms
+     22000   22             1500.0453     -194.67945      15892.854      34.474738      5.497407       0.18117957     0.37046604     87.581705      71.924456      72.765432      0              0.0043383948   0.0043383948 
+     23000   23             1512.9298     -4275.0314      16130.02       34.989198      5.4165764      0.17497687     0.27675374     97.159747      77.506475      79.033208      0              0.0086767896   0.0086767896 
+     24000   24             1557.3164     -6606.0155      16284.806      35.324959      5.3650923      0.17050448     0.22571663     109.70241      85.790686      83.549503      0              0.010845987    0.010845987  
+Loop time of 7.68929 on 1 procs for 2000 steps with 461 atoms
 
-Performance: 36.399 ns/day, 0.659 hours/ns, 421.285 timesteps/s, 194.213 katom-step/s
-99.3% CPU use with 1 MPI tasks x 1 OpenMP threads
+Performance: 22.473 ns/day, 1.068 hours/ns, 260.102 timesteps/s, 119.907 katom-step/s
+99.5% CPU use with 1 MPI tasks x 1 OpenMP threads
 
 MPI task timing breakdown:
 Section |  min time  |  avg time  |  max time  |%varavg| %total
 ---------------------------------------------------------------
-Pair    | 4.1083     | 4.1083     | 4.1083     |   0.0 | 86.54
-Neigh   | 0.042812   | 0.042812   | 0.042812   |   0.0 |  0.90
-Comm    | 0.13563    | 0.13563    | 0.13563    |   0.0 |  2.86
-Output  | 0.0041353  | 0.0041353  | 0.0041353  |   0.0 |  0.09
-Modify  | 0.33301    | 0.33301    | 0.33301    |   0.0 |  7.01
-Other   |            | 0.1235     |            |       |  2.60
+Pair    | 6.9125     | 6.9125     | 6.9125     |   0.0 | 89.90
+Neigh   | 0.046987   | 0.046987   | 0.046987   |   0.0 |  0.61
+Comm    | 0.16738    | 0.16738    | 0.16738    |   0.0 |  2.18
+Output  | 0.0044081  | 0.0044081  | 0.0044081  |   0.0 |  0.06
+Modify  | 0.41132    | 0.41132    | 0.41132    |   0.0 |  5.35
+Other   |            | 0.1467     |            |       |  1.91
 
 Nlocal:            461 ave         461 max         461 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-Nghost:           1432 ave        1432 max        1432 min
+Nghost:           1433 ave        1433 max        1433 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-Neighs:           9417 ave        9417 max        9417 min
+Neighs:           9237 ave        9237 max        9237 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-FullNghs:        18830 ave       18830 max       18830 min
+FullNghs:        18512 ave       18512 max       18512 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 
-Total # of neighbors = 18830
-Ave neighs/atom = 40.845987
+Total # of neighbors = 18512
+Ave neighs/atom = 40.156182
 Neighbor list builds = 58
 Dangerous builds = 0
 unfix           rdf
@@ -632,6 +655,8 @@ uncompute       hGe
 uncompute       hSb
 uncompute       hTe
 if "${nC} > 0" then "uncompute hC"
+label           liquid_start                                # start liquid: from here; rocksalt: falls through
+if "${start} == liquid" then    "fix             npt all npt temp ${tmelt} ${tmelt} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}"    "print           'start_from ${data}' file stages.txt"
 print           "quench_start_ps $(step*dt)" append stages.txt
 quench_start_ps 24
 
@@ -647,9 +672,10 @@ variable        T1 equal 1500+100-100*1
 variable        T2 equal ${T1}-100
 variable        T2 equal 1500-100
 unfix           npt
-fix             npt all npt temp ${T1} ${T2} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 1500 ${T2} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 1500 1400 ${Tdamp} iso 0.0 0.0 ${Pdamp}
+fix             npt all npt temp ${T1} ${T2} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 1500 ${T2} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 1500 1400 ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 1500 1400 0.1 ${baro} 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 1500 1400 0.1 iso 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 1500 1400 0.1 iso 0.0 0.0 1
 run             $(round(100.0/v_qrate*v_tscale*v_nps))
@@ -658,34 +684,34 @@ WARNING: Fix STORE/ATOM not (yet) compatible with Kokkos sorting on device (src/
 WARNING: Fix with atom-based arrays not (yet) compatible with Kokkos sorting on device, switching to legacy host sorting (src/KOKKOS/atom_kokkos.cpp:225)
 Per MPI rank memory allocation (min/avg/max) = 9.435 | 9.435 | 9.435 Mbytes
    Step          Time           Temp          Press          Volume         v_Vat         Density         v_PEat         v_Hat        c_msdGe[4]     c_msdSb[4]     c_msdTe[4]       v_msdC        v_xfrac       v_xfracGST  
-     24000   24             1532.7572     -1488.1186      15901.212      34.492868      5.4945174      0.18009224     0.34574955     104.42975      92.295384      87.937011      0              0.019522777    0.019522777  
-     25000   25             1395.7309     -3975.7038      15778.524      34.226733      5.5372409      0.15414083     0.2492303      110.12734      97.7418        93.166624      0              0.017353579    0.017353579  
-Loop time of 2.34181 on 1 procs for 1000 steps with 461 atoms
+     24000   24             1557.3164     -6606.0155      16284.806      35.324959      5.3650923      0.17050448     0.22571663     109.70241      85.790686      83.549503      0              0.010845987    0.010845987  
+     25000   25             1416.5223      2855.8244      15719.558      34.098825      5.5580116      0.16422725     0.40770993     110.68816      88.16477       87.101549      0              0.013015184    0.013015184  
+Loop time of 3.82505 on 1 procs for 1000 steps with 461 atoms
 
-Performance: 36.895 ns/day, 0.651 hours/ns, 427.021 timesteps/s, 196.857 katom-step/s
-99.3% CPU use with 1 MPI tasks x 1 OpenMP threads
+Performance: 22.588 ns/day, 1.063 hours/ns, 261.435 timesteps/s, 120.521 katom-step/s
+99.4% CPU use with 1 MPI tasks x 1 OpenMP threads
 
 MPI task timing breakdown:
 Section |  min time  |  avg time  |  max time  |%varavg| %total
 ---------------------------------------------------------------
-Pair    | 2.0437     | 2.0437     | 2.0437     |   0.0 | 87.27
-Neigh   | 0.017055   | 0.017055   | 0.017055   |   0.0 |  0.73
-Comm    | 0.068276   | 0.068276   | 0.068276   |   0.0 |  2.92
-Output  | 0.0058113  | 0.0058113  | 0.0058113  |   0.0 |  0.25
-Modify  | 0.14535    | 0.14535    | 0.14535    |   0.0 |  6.21
-Other   |            | 0.0616     |            |       |  2.63
+Pair    | 3.4629     | 3.4629     | 3.4629     |   0.0 | 90.53
+Neigh   | 0.018071   | 0.018071   | 0.018071   |   0.0 |  0.47
+Comm    | 0.083464   | 0.083464   | 0.083464   |   0.0 |  2.18
+Output  | 0.0077258  | 0.0077258  | 0.0077258  |   0.0 |  0.20
+Modify  | 0.1794     | 0.1794     | 0.1794     |   0.0 |  4.69
+Other   |            | 0.07345    |            |       |  1.92
 
 Nlocal:            461 ave         461 max         461 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-Nghost:           1446 ave        1446 max        1446 min
+Nghost:           1421 ave        1421 max        1421 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 Neighs:              0 ave           0 max           0 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-FullNghs:        19056 ave       19056 max       19056 min
+FullNghs:        19206 ave       19206 max       19206 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 
-Total # of neighbors = 19056
-Ave neighs/atom = 41.336226
+Total # of neighbors = 19206
+Ave neighs/atom = 41.661605
 Neighbor list builds = 29
 Dangerous builds = 0
 write_data      snap_${T2}K.data
@@ -699,9 +725,10 @@ variable        T1 equal 1500+100-100*2
 variable        T2 equal ${T1}-100
 variable        T2 equal 1400-100
 unfix           npt
-fix             npt all npt temp ${T1} ${T2} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 1400 ${T2} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 1400 1300 ${Tdamp} iso 0.0 0.0 ${Pdamp}
+fix             npt all npt temp ${T1} ${T2} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 1400 ${T2} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 1400 1300 ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 1400 1300 0.1 ${baro} 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 1400 1300 0.1 iso 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 1400 1300 0.1 iso 0.0 0.0 1
 run             $(round(100.0/v_qrate*v_tscale*v_nps))
@@ -710,35 +737,35 @@ WARNING: Fix STORE/ATOM not (yet) compatible with Kokkos sorting on device (src/
 WARNING: Fix with atom-based arrays not (yet) compatible with Kokkos sorting on device, switching to legacy host sorting (src/KOKKOS/atom_kokkos.cpp:225)
 Per MPI rank memory allocation (min/avg/max) = 9.435 | 9.435 | 9.435 Mbytes
    Step          Time           Temp          Press          Volume         v_Vat         Density         v_PEat         v_Hat        c_msdGe[4]     c_msdSb[4]     c_msdTe[4]       v_msdC        v_xfrac       v_xfracGST  
-     25000   25             1395.7309     -3975.7038      15778.524      34.226733      5.5372409      0.15414083     0.2492303      110.12734      97.7418        93.166624      0              0.017353579    0.017353579  
-     26000   26             1322.599       3101.8188      15301.326      33.191597      5.709929       0.13882598     0.37367351     115.39753      104.1032       98.220073      0              0.015184382    0.015184382  
-Loop time of 2.32411 on 1 procs for 1000 steps with 461 atoms
+     25000   25             1416.5223      2855.8244      15719.558      34.098825      5.5580116      0.16422725     0.40770993     110.68816      88.16477       87.101549      0              0.013015184    0.013015184  
+     26000   26             1330.7048     -545.79191      15711.297      34.080905      5.5609341      0.14649716     0.30652125     122.92199      92.201364      93.159756      0              0.015184382    0.015184382  
+Loop time of 3.80634 on 1 procs for 1000 steps with 461 atoms
 
-Performance: 37.176 ns/day, 0.646 hours/ns, 430.272 timesteps/s, 198.355 katom-step/s
-99.2% CPU use with 1 MPI tasks x 1 OpenMP threads
+Performance: 22.699 ns/day, 1.057 hours/ns, 262.720 timesteps/s, 121.114 katom-step/s
+99.5% CPU use with 1 MPI tasks x 1 OpenMP threads
 
 MPI task timing breakdown:
 Section |  min time  |  avg time  |  max time  |%varavg| %total
 ---------------------------------------------------------------
-Pair    | 2.0339     | 2.0339     | 2.0339     |   0.0 | 87.51
-Neigh   | 0.014995   | 0.014995   | 0.014995   |   0.0 |  0.65
-Comm    | 0.066473   | 0.066473   | 0.066473   |   0.0 |  2.86
-Output  | 0.0043358  | 0.0043358  | 0.0043358  |   0.0 |  0.19
-Modify  | 0.1441     | 0.1441     | 0.1441     |   0.0 |  6.20
-Other   |            | 0.06034    |            |       |  2.60
+Pair    | 3.4502     | 3.4502     | 3.4502     |   0.0 | 90.64
+Neigh   | 0.016761   | 0.016761   | 0.016761   |   0.0 |  0.44
+Comm    | 0.082543   | 0.082543   | 0.082543   |   0.0 |  2.17
+Output  | 0.0047122  | 0.0047122  | 0.0047122  |   0.0 |  0.12
+Modify  | 0.17926    | 0.17926    | 0.17926    |   0.0 |  4.71
+Other   |            | 0.07288    |            |       |  1.91
 
 Nlocal:            461 ave         461 max         461 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-Nghost:           1403 ave        1403 max        1403 min
+Nghost:           1423 ave        1423 max        1423 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 Neighs:              0 ave           0 max           0 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-FullNghs:        19620 ave       19620 max       19620 min
+FullNghs:        19112 ave       19112 max       19112 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 
-Total # of neighbors = 19620
-Ave neighs/atom = 42.559653
-Neighbor list builds = 26
+Total # of neighbors = 19112
+Ave neighs/atom = 41.457701
+Neighbor list builds = 27
 Dangerous builds = 0
 write_data      snap_${T2}K.data
 write_data      snap_1300K.data
@@ -751,9 +778,10 @@ variable        T1 equal 1500+100-100*3
 variable        T2 equal ${T1}-100
 variable        T2 equal 1300-100
 unfix           npt
-fix             npt all npt temp ${T1} ${T2} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 1300 ${T2} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 1300 1200 ${Tdamp} iso 0.0 0.0 ${Pdamp}
+fix             npt all npt temp ${T1} ${T2} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 1300 ${T2} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 1300 1200 ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 1300 1200 0.1 ${baro} 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 1300 1200 0.1 iso 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 1300 1200 0.1 iso 0.0 0.0 1
 run             $(round(100.0/v_qrate*v_tscale*v_nps))
@@ -762,34 +790,34 @@ WARNING: Fix STORE/ATOM not (yet) compatible with Kokkos sorting on device (src/
 WARNING: Fix with atom-based arrays not (yet) compatible with Kokkos sorting on device, switching to legacy host sorting (src/KOKKOS/atom_kokkos.cpp:225)
 Per MPI rank memory allocation (min/avg/max) = 9.435 | 9.435 | 9.435 Mbytes
    Step          Time           Temp          Press          Volume         v_Vat         Density         v_PEat         v_Hat        c_msdGe[4]     c_msdSb[4]     c_msdTe[4]       v_msdC        v_xfrac       v_xfracGST  
-     26000   26             1322.599       3101.8188      15301.326      33.191597      5.709929       0.13882598     0.37367351     115.39753      104.1032       98.220073      0              0.015184382    0.015184382  
-     27000   27             1183.0037      851.00903      15406.283      33.419269      5.6710296      0.11639139     0.28672583     121.50247      111.35391      103.43177      0              0.028199566    0.028199566  
-Loop time of 2.31358 on 1 procs for 1000 steps with 461 atoms
+     26000   26             1330.7048     -545.79191      15711.297      34.080905      5.5609341      0.14649716     0.30652125     122.92199      92.201364      93.159756      0              0.015184382    0.015184382  
+     27000   27             1205.1619      2122.5352      15336.56       33.268027      5.6968111      0.11839555     0.31790993     130.72936      94.865121      97.416899      0              0.021691974    0.021691974  
+Loop time of 3.79843 on 1 procs for 1000 steps with 461 atoms
 
-Performance: 37.345 ns/day, 0.643 hours/ns, 432.231 timesteps/s, 199.258 katom-step/s
-99.3% CPU use with 1 MPI tasks x 1 OpenMP threads
+Performance: 22.746 ns/day, 1.055 hours/ns, 263.267 timesteps/s, 121.366 katom-step/s
+99.4% CPU use with 1 MPI tasks x 1 OpenMP threads
 
 MPI task timing breakdown:
 Section |  min time  |  avg time  |  max time  |%varavg| %total
 ---------------------------------------------------------------
-Pair    | 2.0228     | 2.0228     | 2.0228     |   0.0 | 87.43
-Neigh   | 0.015242   | 0.015242   | 0.015242   |   0.0 |  0.66
-Comm    | 0.067045   | 0.067045   | 0.067045   |   0.0 |  2.90
-Output  | 0.0043283  | 0.0043283  | 0.0043283  |   0.0 |  0.19
-Modify  | 0.14415    | 0.14415    | 0.14415    |   0.0 |  6.23
-Other   |            | 0.05999    |            |       |  2.59
+Pair    | 3.4431     | 3.4431     | 3.4431     |   0.0 | 90.65
+Neigh   | 0.016341   | 0.016341   | 0.016341   |   0.0 |  0.43
+Comm    | 0.082229   | 0.082229   | 0.082229   |   0.0 |  2.16
+Output  | 0.0047523  | 0.0047523  | 0.0047523  |   0.0 |  0.13
+Modify  | 0.17938    | 0.17938    | 0.17938    |   0.0 |  4.72
+Other   |            | 0.0726     |            |       |  1.91
 
 Nlocal:            461 ave         461 max         461 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-Nghost:           1426 ave        1426 max        1426 min
+Nghost:           1450 ave        1450 max        1450 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 Neighs:              0 ave           0 max           0 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-FullNghs:        19580 ave       19580 max       19580 min
+FullNghs:        19576 ave       19576 max       19576 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 
-Total # of neighbors = 19580
-Ave neighs/atom = 42.472885
+Total # of neighbors = 19576
+Ave neighs/atom = 42.464208
 Neighbor list builds = 26
 Dangerous builds = 0
 write_data      snap_${T2}K.data
@@ -803,9 +831,10 @@ variable        T1 equal 1500+100-100*4
 variable        T2 equal ${T1}-100
 variable        T2 equal 1200-100
 unfix           npt
-fix             npt all npt temp ${T1} ${T2} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 1200 ${T2} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 1200 1100 ${Tdamp} iso 0.0 0.0 ${Pdamp}
+fix             npt all npt temp ${T1} ${T2} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 1200 ${T2} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 1200 1100 ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 1200 1100 0.1 ${baro} 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 1200 1100 0.1 iso 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 1200 1100 0.1 iso 0.0 0.0 1
 run             $(round(100.0/v_qrate*v_tscale*v_nps))
@@ -814,35 +843,35 @@ WARNING: Fix STORE/ATOM not (yet) compatible with Kokkos sorting on device (src/
 WARNING: Fix with atom-based arrays not (yet) compatible with Kokkos sorting on device, switching to legacy host sorting (src/KOKKOS/atom_kokkos.cpp:225)
 Per MPI rank memory allocation (min/avg/max) = 9.435 | 9.435 | 9.435 Mbytes
    Step          Time           Temp          Press          Volume         v_Vat         Density         v_PEat         v_Hat        c_msdGe[4]     c_msdSb[4]     c_msdTe[4]       v_msdC        v_xfrac       v_xfracGST  
-     27000   27             1183.0037      851.00903      15406.283      33.419269      5.6710296      0.11639139     0.28672583     121.50247      111.35391      103.43177      0              0.028199566    0.028199566  
-     28000   28             1075.4086     -101.84101      15153.79       32.871563      5.7655204      0.11038169     0.24699817     124.74793      115.00249      106.28628      0              0.032537961    0.032537961  
-Loop time of 2.30779 on 1 procs for 1000 steps with 461 atoms
+     27000   27             1205.1619      2122.5352      15336.56       33.268027      5.6968111      0.11839555     0.31790993     130.72936      94.865121      97.416899      0              0.021691974    0.021691974  
+     28000   28             1075.9308     -2085.2861      14998.06       32.533753      5.8253859      0.094598242    0.19102777     135.10526      99.976488      99.973679      0              0.039045553    0.039045553  
+Loop time of 3.83 on 1 procs for 1000 steps with 461 atoms
 
-Performance: 37.438 ns/day, 0.641 hours/ns, 433.316 timesteps/s, 199.759 katom-step/s
-99.3% CPU use with 1 MPI tasks x 1 OpenMP threads
+Performance: 22.559 ns/day, 1.064 hours/ns, 261.097 timesteps/s, 120.366 katom-step/s
+99.5% CPU use with 1 MPI tasks x 1 OpenMP threads
 
 MPI task timing breakdown:
 Section |  min time  |  avg time  |  max time  |%varavg| %total
 ---------------------------------------------------------------
-Pair    | 2.0174     | 2.0174     | 2.0174     |   0.0 | 87.42
-Neigh   | 0.015182   | 0.015182   | 0.015182   |   0.0 |  0.66
-Comm    | 0.066579   | 0.066579   | 0.066579   |   0.0 |  2.88
-Output  | 0.0040821  | 0.0040821  | 0.0040821  |   0.0 |  0.18
-Modify  | 0.14418    | 0.14418    | 0.14418    |   0.0 |  6.25
-Other   |            | 0.06038    |            |       |  2.62
+Pair    | 3.4756     | 3.4756     | 3.4756     |   0.0 | 90.75
+Neigh   | 0.015997   | 0.015997   | 0.015997   |   0.0 |  0.42
+Comm    | 0.082214   | 0.082214   | 0.082214   |   0.0 |  2.15
+Output  | 0.0044672  | 0.0044672  | 0.0044672  |   0.0 |  0.12
+Modify  | 0.1793     | 0.1793     | 0.1793     |   0.0 |  4.68
+Other   |            | 0.0724     |            |       |  1.89
 
 Nlocal:            461 ave         461 max         461 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-Nghost:           1392 ave        1392 max        1392 min
+Nghost:           1439 ave        1439 max        1439 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 Neighs:              0 ave           0 max           0 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-FullNghs:        20032 ave       20032 max       20032 min
+FullNghs:        20294 ave       20294 max       20294 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 
-Total # of neighbors = 20032
-Ave neighs/atom = 43.453362
-Neighbor list builds = 25
+Total # of neighbors = 20294
+Ave neighs/atom = 44.021692
+Neighbor list builds = 26
 Dangerous builds = 0
 write_data      snap_${T2}K.data
 write_data      snap_1100K.data
@@ -855,9 +884,10 @@ variable        T1 equal 1500+100-100*5
 variable        T2 equal ${T1}-100
 variable        T2 equal 1100-100
 unfix           npt
-fix             npt all npt temp ${T1} ${T2} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 1100 ${T2} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 1100 1000 ${Tdamp} iso 0.0 0.0 ${Pdamp}
+fix             npt all npt temp ${T1} ${T2} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 1100 ${T2} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 1100 1000 ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 1100 1000 0.1 ${baro} 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 1100 1000 0.1 iso 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 1100 1000 0.1 iso 0.0 0.0 1
 run             $(round(100.0/v_qrate*v_tscale*v_nps))
@@ -866,35 +896,35 @@ WARNING: Fix STORE/ATOM not (yet) compatible with Kokkos sorting on device (src/
 WARNING: Fix with atom-based arrays not (yet) compatible with Kokkos sorting on device, switching to legacy host sorting (src/KOKKOS/atom_kokkos.cpp:225)
 Per MPI rank memory allocation (min/avg/max) = 9.435 | 9.435 | 9.435 Mbytes
    Step          Time           Temp          Press          Volume         v_Vat         Density         v_PEat         v_Hat        c_msdGe[4]     c_msdSb[4]     c_msdTe[4]       v_msdC        v_xfrac       v_xfracGST  
-     28000   28             1075.4086     -101.84101      15153.79       32.871563      5.7655204      0.11038169     0.24699817     124.74793      115.00249      106.28628      0              0.032537961    0.032537961  
-     29000   29             1040.7237     -2459.1717      15221.959      33.019433      5.7397007      0.090700904    0.17425186     129.6865       122.35573      111.526        0              0.05856833     0.05856833   
-Loop time of 2.30657 on 1 procs for 1000 steps with 461 atoms
+     28000   28             1075.9308     -2085.2861      14998.06       32.533753      5.8253859      0.094598242    0.19102777     135.10526      99.976488      99.973679      0              0.039045553    0.039045553  
+     29000   29             1000.2745     -2666.3121      15127.331      32.814168      5.7756048      0.075793545    0.15019998     139.47743      101.18595      103.71321      0              0.021691974    0.021691974  
+Loop time of 4.03529 on 1 procs for 1000 steps with 461 atoms
 
-Performance: 37.458 ns/day, 0.641 hours/ns, 433.545 timesteps/s, 199.864 katom-step/s
-99.3% CPU use with 1 MPI tasks x 1 OpenMP threads
+Performance: 21.411 ns/day, 1.121 hours/ns, 247.814 timesteps/s, 114.242 katom-step/s
+99.5% CPU use with 1 MPI tasks x 1 OpenMP threads
 
 MPI task timing breakdown:
 Section |  min time  |  avg time  |  max time  |%varavg| %total
 ---------------------------------------------------------------
-Pair    | 2.0179     | 2.0179     | 2.0179     |   0.0 | 87.49
-Neigh   | 0.013951   | 0.013951   | 0.013951   |   0.0 |  0.60
-Comm    | 0.066063   | 0.066063   | 0.066063   |   0.0 |  2.86
-Output  | 0.0041537  | 0.0041537  | 0.0041537  |   0.0 |  0.18
-Modify  | 0.14419    | 0.14419    | 0.14419    |   0.0 |  6.25
-Other   |            | 0.06029    |            |       |  2.61
+Pair    | 3.6816     | 3.6816     | 3.6816     |   0.0 | 91.24
+Neigh   | 0.015574   | 0.015574   | 0.015574   |   0.0 |  0.39
+Comm    | 0.082169   | 0.082169   | 0.082169   |   0.0 |  2.04
+Output  | 0.004469   | 0.004469   | 0.004469   |   0.0 |  0.11
+Modify  | 0.17904    | 0.17904    | 0.17904    |   0.0 |  4.44
+Other   |            | 0.07241    |            |       |  1.79
 
 Nlocal:            461 ave         461 max         461 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-Nghost:           1422 ave        1422 max        1422 min
+Nghost:           1421 ave        1421 max        1421 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 Neighs:              0 ave           0 max           0 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-FullNghs:        19914 ave       19914 max       19914 min
+FullNghs:        19938 ave       19938 max       19938 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 
-Total # of neighbors = 19914
-Ave neighs/atom = 43.197397
-Neighbor list builds = 24
+Total # of neighbors = 19938
+Ave neighs/atom = 43.249458
+Neighbor list builds = 25
 Dangerous builds = 0
 write_data      snap_${T2}K.data
 write_data      snap_1000K.data
@@ -907,9 +937,10 @@ variable        T1 equal 1500+100-100*6
 variable        T2 equal ${T1}-100
 variable        T2 equal 1000-100
 unfix           npt
-fix             npt all npt temp ${T1} ${T2} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 1000 ${T2} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 1000 900 ${Tdamp} iso 0.0 0.0 ${Pdamp}
+fix             npt all npt temp ${T1} ${T2} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 1000 ${T2} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 1000 900 ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 1000 900 0.1 ${baro} 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 1000 900 0.1 iso 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 1000 900 0.1 iso 0.0 0.0 1
 run             $(round(100.0/v_qrate*v_tscale*v_nps))
@@ -918,35 +949,35 @@ WARNING: Fix STORE/ATOM not (yet) compatible with Kokkos sorting on device (src/
 WARNING: Fix with atom-based arrays not (yet) compatible with Kokkos sorting on device, switching to legacy host sorting (src/KOKKOS/atom_kokkos.cpp:225)
 Per MPI rank memory allocation (min/avg/max) = 9.435 | 9.435 | 9.435 Mbytes
    Step          Time           Temp          Press          Volume         v_Vat         Density         v_PEat         v_Hat        c_msdGe[4]     c_msdSb[4]     c_msdTe[4]       v_msdC        v_xfrac       v_xfracGST  
-     29000   29             1040.7237     -2459.1717      15221.959      33.019433      5.7397007      0.090700904    0.17425186     129.6865       122.35573      111.526        0              0.05856833     0.05856833   
-     30000   30             894.15962      1505.358       14745.554      31.986017      5.9251412      0.063280757    0.20866237     127.70133      121.16913      113.62698      0              0.013015184    0.013015184  
-Loop time of 2.39532 on 1 procs for 1000 steps with 461 atoms
+     29000   29             1000.2745     -2666.3121      15127.331      32.814168      5.7756048      0.075793545    0.15019998     139.47743      101.18595      103.71321      0              0.021691974    0.021691974  
+     30000   30             883.17418      689.01815      14691.981      31.869808      5.9467465      0.060617513    0.18823475     138.10415      102.91891      102.76427      0              0.019522777    0.019522777  
+Loop time of 4.03041 on 1 procs for 1000 steps with 461 atoms
 
-Performance: 36.070 ns/day, 0.665 hours/ns, 417.480 timesteps/s, 192.458 katom-step/s
-99.0% CPU use with 1 MPI tasks x 1 OpenMP threads
+Performance: 21.437 ns/day, 1.120 hours/ns, 248.114 timesteps/s, 114.381 katom-step/s
+99.5% CPU use with 1 MPI tasks x 1 OpenMP threads
 
 MPI task timing breakdown:
 Section |  min time  |  avg time  |  max time  |%varavg| %total
 ---------------------------------------------------------------
-Pair    | 2.1055     | 2.1055     | 2.1055     |   0.0 | 87.90
-Neigh   | 0.013721   | 0.013721   | 0.013721   |   0.0 |  0.57
-Comm    | 0.066013   | 0.066013   | 0.066013   |   0.0 |  2.76
-Output  | 0.0067839  | 0.0067839  | 0.0067839  |   0.0 |  0.28
-Modify  | 0.14334    | 0.14334    | 0.14334    |   0.0 |  5.98
-Other   |            | 0.05995    |            |       |  2.50
+Pair    | 3.6744     | 3.6744     | 3.6744     |   0.0 | 91.17
+Neigh   | 0.015041   | 0.015041   | 0.015041   |   0.0 |  0.37
+Comm    | 0.082128   | 0.082128   | 0.082128   |   0.0 |  2.04
+Output  | 0.0062694  | 0.0062694  | 0.0062694  |   0.0 |  0.16
+Modify  | 0.18052    | 0.18052    | 0.18052    |   0.0 |  4.48
+Other   |            | 0.07207    |            |       |  1.79
 
 Nlocal:            461 ave         461 max         461 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-Nghost:           1441 ave        1441 max        1441 min
+Nghost:           1479 ave        1479 max        1479 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 Neighs:              0 ave           0 max           0 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-FullNghs:        20594 ave       20594 max       20594 min
+FullNghs:        20726 ave       20726 max       20726 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 
-Total # of neighbors = 20594
-Ave neighs/atom = 44.672451
-Neighbor list builds = 23
+Total # of neighbors = 20726
+Ave neighs/atom = 44.958785
+Neighbor list builds = 24
 Dangerous builds = 0
 write_data      snap_${T2}K.data
 write_data      snap_900K.data
@@ -959,9 +990,10 @@ variable        T1 equal 1500+100-100*7
 variable        T2 equal ${T1}-100
 variable        T2 equal 900-100
 unfix           npt
-fix             npt all npt temp ${T1} ${T2} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 900 ${T2} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 900 800 ${Tdamp} iso 0.0 0.0 ${Pdamp}
+fix             npt all npt temp ${T1} ${T2} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 900 ${T2} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 900 800 ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 900 800 0.1 ${baro} 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 900 800 0.1 iso 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 900 800 0.1 iso 0.0 0.0 1
 run             $(round(100.0/v_qrate*v_tscale*v_nps))
@@ -970,35 +1002,35 @@ WARNING: Fix STORE/ATOM not (yet) compatible with Kokkos sorting on device (src/
 WARNING: Fix with atom-based arrays not (yet) compatible with Kokkos sorting on device, switching to legacy host sorting (src/KOKKOS/atom_kokkos.cpp:225)
 Per MPI rank memory allocation (min/avg/max) = 9.435 | 9.435 | 9.435 Mbytes
    Step          Time           Temp          Press          Volume         v_Vat         Density         v_PEat         v_Hat        c_msdGe[4]     c_msdSb[4]     c_msdTe[4]       v_msdC        v_xfrac       v_xfracGST  
-     30000   30             894.15962      1505.358       14745.554      31.986017      5.9251412      0.063280757    0.20866237     127.70133      121.16913      113.62698      0              0.013015184    0.013015184  
-     31000   31             817.88656     -1746.0555      14628.906      31.732986      5.9723868      0.045635859    0.11654399     131.21792      125.19641      115.83447      0              0.013015184    0.013015184  
-Loop time of 2.39874 on 1 procs for 1000 steps with 461 atoms
+     30000   30             883.17418      689.01815      14691.981      31.869808      5.9467465      0.060617513    0.18823475     138.10415      102.91891      102.76427      0              0.019522777    0.019522777  
+     31000   31             807.72004     -1328.3205      14715.034      31.919813      5.9374303      0.045325942    0.12304164     143.56971      104.34162      103.10395      0              0.030368764    0.030368764  
+Loop time of 4.01602 on 1 procs for 1000 steps with 461 atoms
 
-Performance: 36.019 ns/day, 0.666 hours/ns, 416.886 timesteps/s, 192.184 katom-step/s
-99.3% CPU use with 1 MPI tasks x 1 OpenMP threads
+Performance: 21.514 ns/day, 1.116 hours/ns, 249.003 timesteps/s, 114.790 katom-step/s
+99.5% CPU use with 1 MPI tasks x 1 OpenMP threads
 
 MPI task timing breakdown:
 Section |  min time  |  avg time  |  max time  |%varavg| %total
 ---------------------------------------------------------------
-Pair    | 2.1141     | 2.1141     | 2.1141     |   0.0 | 88.13
-Neigh   | 0.012635   | 0.012635   | 0.012635   |   0.0 |  0.53
-Comm    | 0.064813   | 0.064813   | 0.064813   |   0.0 |  2.70
-Output  | 0.0045643  | 0.0045643  | 0.0045643  |   0.0 |  0.19
-Modify  | 0.1437     | 0.1437     | 0.1437     |   0.0 |  5.99
-Other   |            | 0.05895    |            |       |  2.46
+Pair    | 3.6671     | 3.6671     | 3.6671     |   0.0 | 91.31
+Neigh   | 0.013819   | 0.013819   | 0.013819   |   0.0 |  0.34
+Comm    | 0.080811   | 0.080811   | 0.080811   |   0.0 |  2.01
+Output  | 0.0047247  | 0.0047247  | 0.0047247  |   0.0 |  0.12
+Modify  | 0.17842    | 0.17842    | 0.17842    |   0.0 |  4.44
+Other   |            | 0.0711     |            |       |  1.77
 
 Nlocal:            461 ave         461 max         461 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-Nghost:           1482 ave        1482 max        1482 min
+Nghost:           1464 ave        1464 max        1464 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 Neighs:              0 ave           0 max           0 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-FullNghs:        20720 ave       20720 max       20720 min
+FullNghs:        20644 ave       20644 max       20644 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 
-Total # of neighbors = 20720
-Ave neighs/atom = 44.94577
-Neighbor list builds = 21
+Total # of neighbors = 20644
+Ave neighs/atom = 44.780911
+Neighbor list builds = 22
 Dangerous builds = 0
 write_data      snap_${T2}K.data
 write_data      snap_800K.data
@@ -1011,9 +1043,10 @@ variable        T1 equal 1500+100-100*8
 variable        T2 equal ${T1}-100
 variable        T2 equal 800-100
 unfix           npt
-fix             npt all npt temp ${T1} ${T2} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 800 ${T2} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 800 700 ${Tdamp} iso 0.0 0.0 ${Pdamp}
+fix             npt all npt temp ${T1} ${T2} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 800 ${T2} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 800 700 ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 800 700 0.1 ${baro} 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 800 700 0.1 iso 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 800 700 0.1 iso 0.0 0.0 1
 run             $(round(100.0/v_qrate*v_tscale*v_nps))
@@ -1022,22 +1055,22 @@ WARNING: Fix STORE/ATOM not (yet) compatible with Kokkos sorting on device (src/
 WARNING: Fix with atom-based arrays not (yet) compatible with Kokkos sorting on device, switching to legacy host sorting (src/KOKKOS/atom_kokkos.cpp:225)
 Per MPI rank memory allocation (min/avg/max) = 9.435 | 9.435 | 9.435 Mbytes
    Step          Time           Temp          Press          Volume         v_Vat         Density         v_PEat         v_Hat        c_msdGe[4]     c_msdSb[4]     c_msdTe[4]       v_msdC        v_xfrac       v_xfracGST  
-     31000   31             817.88656     -1746.0555      14628.906      31.732986      5.9723868      0.045635859    0.11654399     131.21792      125.19641      115.83447      0              0.013015184    0.013015184  
-     32000   32             707.53814     -2014.1886      14614.925      31.702657      5.9781004      0.021903514    0.073306372    133.07683      126.7873       116.9737       0              0.032537961    0.032537961  
-Loop time of 2.39308 on 1 procs for 1000 steps with 461 atoms
+     31000   31             807.72004     -1328.3205      14715.034      31.919813      5.9374303      0.045325942    0.12304164     143.56971      104.34162      103.10395      0              0.030368764    0.030368764  
+     32000   32             682.09612      319.76114      14538.867      31.537672      6.009374       0.008465234    0.10273609     143.98238      104.92647      104.15465      0              0.041214751    0.041214751  
+Loop time of 4.00417 on 1 procs for 1000 steps with 461 atoms
 
-Performance: 36.104 ns/day, 0.665 hours/ns, 417.872 timesteps/s, 192.639 katom-step/s
-99.3% CPU use with 1 MPI tasks x 1 OpenMP threads
+Performance: 21.578 ns/day, 1.112 hours/ns, 249.740 timesteps/s, 115.130 katom-step/s
+99.5% CPU use with 1 MPI tasks x 1 OpenMP threads
 
 MPI task timing breakdown:
 Section |  min time  |  avg time  |  max time  |%varavg| %total
 ---------------------------------------------------------------
-Pair    | 2.1112     | 2.1112     | 2.1112     |   0.0 | 88.22
-Neigh   | 0.011963   | 0.011963   | 0.011963   |   0.0 |  0.50
-Comm    | 0.0647     | 0.0647     | 0.0647     |   0.0 |  2.70
-Output  | 0.0044959  | 0.0044959  | 0.0044959  |   0.0 |  0.19
-Modify  | 0.14269    | 0.14269    | 0.14269    |   0.0 |  5.96
-Other   |            | 0.05806    |            |       |  2.43
+Pair    | 3.6583     | 3.6583     | 3.6583     |   0.0 | 91.36
+Neigh   | 0.01246    | 0.01246    | 0.01246    |   0.0 |  0.31
+Comm    | 0.080073   | 0.080073   | 0.080073   |   0.0 |  2.00
+Output  | 0.0044863  | 0.0044863  | 0.0044863  |   0.0 |  0.11
+Modify  | 0.17861    | 0.17861    | 0.17861    |   0.0 |  4.46
+Other   |            | 0.07027    |            |       |  1.75
 
 Nlocal:            461 ave         461 max         461 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
@@ -1045,12 +1078,12 @@ Nghost:           1466 ave        1466 max        1466 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 Neighs:              0 ave           0 max           0 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-FullNghs:        20882 ave       20882 max       20882 min
+FullNghs:        21032 ave       21032 max       21032 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 
-Total # of neighbors = 20882
-Ave neighs/atom = 45.29718
-Neighbor list builds = 21
+Total # of neighbors = 21032
+Ave neighs/atom = 45.62256
+Neighbor list builds = 20
 Dangerous builds = 0
 write_data      snap_${T2}K.data
 write_data      snap_700K.data
@@ -1063,9 +1096,10 @@ variable        T1 equal 1500+100-100*9
 variable        T2 equal ${T1}-100
 variable        T2 equal 700-100
 unfix           npt
-fix             npt all npt temp ${T1} ${T2} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 700 ${T2} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 700 600 ${Tdamp} iso 0.0 0.0 ${Pdamp}
+fix             npt all npt temp ${T1} ${T2} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 700 ${T2} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 700 600 ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 700 600 0.1 ${baro} 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 700 600 0.1 iso 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 700 600 0.1 iso 0.0 0.0 1
 run             $(round(100.0/v_qrate*v_tscale*v_nps))
@@ -1074,35 +1108,35 @@ WARNING: Fix STORE/ATOM not (yet) compatible with Kokkos sorting on device (src/
 WARNING: Fix with atom-based arrays not (yet) compatible with Kokkos sorting on device, switching to legacy host sorting (src/KOKKOS/atom_kokkos.cpp:225)
 Per MPI rank memory allocation (min/avg/max) = 9.435 | 9.435 | 9.435 Mbytes
    Step          Time           Temp          Press          Volume         v_Vat         Density         v_PEat         v_Hat        c_msdGe[4]     c_msdSb[4]     c_msdTe[4]       v_msdC        v_xfrac       v_xfracGST  
-     32000   32             707.53814     -2014.1886      14614.925      31.702657      5.9781004      0.021903514    0.073306372    133.07683      126.7873       116.9737       0              0.032537961    0.032537961  
-     33000   33             622.45144      2737.306       14292.341      31.002908      6.1130286     -0.0057662499   0.12748561     133.77056      124.1041       118.33931      0              0.062906725    0.062906725  
-Loop time of 2.38706 on 1 procs for 1000 steps with 461 atoms
+     32000   32             682.09612      319.76114      14538.867      31.537672      6.009374       0.008465234    0.10273609     143.98238      104.92647      104.15465      0              0.041214751    0.041214751  
+     33000   33             609.58888      8.657762       14457.71       31.361628      6.0431068     -0.014817274    0.063976821    144.17835      103.9248       103.49067      0              0.043383948    0.043383948  
+Loop time of 4.00886 on 1 procs for 1000 steps with 461 atoms
 
-Performance: 36.195 ns/day, 0.663 hours/ns, 418.926 timesteps/s, 193.125 katom-step/s
-99.3% CPU use with 1 MPI tasks x 1 OpenMP threads
+Performance: 21.552 ns/day, 1.114 hours/ns, 249.447 timesteps/s, 114.995 katom-step/s
+99.5% CPU use with 1 MPI tasks x 1 OpenMP threads
 
 MPI task timing breakdown:
 Section |  min time  |  avg time  |  max time  |%varavg| %total
 ---------------------------------------------------------------
-Pair    | 2.1115     | 2.1115     | 2.1115     |   0.0 | 88.46
-Neigh   | 0.010444   | 0.010444   | 0.010444   |   0.0 |  0.44
-Comm    | 0.063414   | 0.063414   | 0.063414   |   0.0 |  2.66
-Output  | 0.0031878  | 0.0031878  | 0.0031878  |   0.0 |  0.13
-Modify  | 0.14084    | 0.14084    | 0.14084    |   0.0 |  5.90
-Other   |            | 0.05768    |            |       |  2.42
+Pair    | 3.6643     | 3.6643     | 3.6643     |   0.0 | 91.40
+Neigh   | 0.01196    | 0.01196    | 0.01196    |   0.0 |  0.30
+Comm    | 0.079678   | 0.079678   | 0.079678   |   0.0 |  1.99
+Output  | 0.004542   | 0.004542   | 0.004542   |   0.0 |  0.11
+Modify  | 0.17843    | 0.17843    | 0.17843    |   0.0 |  4.45
+Other   |            | 0.06996    |            |       |  1.75
 
 Nlocal:            461 ave         461 max         461 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-Nghost:           1472 ave        1472 max        1472 min
+Nghost:           1486 ave        1486 max        1486 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 Neighs:              0 ave           0 max           0 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-FullNghs:        21428 ave       21428 max       21428 min
+FullNghs:        21140 ave       21140 max       21140 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 
-Total # of neighbors = 21428
-Ave neighs/atom = 46.481562
-Neighbor list builds = 18
+Total # of neighbors = 21140
+Ave neighs/atom = 45.856833
+Neighbor list builds = 19
 Dangerous builds = 0
 write_data      snap_${T2}K.data
 write_data      snap_600K.data
@@ -1115,9 +1149,10 @@ variable        T1 equal 1500+100-100*10
 variable        T2 equal ${T1}-100
 variable        T2 equal 600-100
 unfix           npt
-fix             npt all npt temp ${T1} ${T2} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 600 ${T2} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 600 500 ${Tdamp} iso 0.0 0.0 ${Pdamp}
+fix             npt all npt temp ${T1} ${T2} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 600 ${T2} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 600 500 ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 600 500 0.1 ${baro} 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 600 500 0.1 iso 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 600 500 0.1 iso 0.0 0.0 1
 run             $(round(100.0/v_qrate*v_tscale*v_nps))
@@ -1126,35 +1161,35 @@ WARNING: Fix STORE/ATOM not (yet) compatible with Kokkos sorting on device (src/
 WARNING: Fix with atom-based arrays not (yet) compatible with Kokkos sorting on device, switching to legacy host sorting (src/KOKKOS/atom_kokkos.cpp:225)
 Per MPI rank memory allocation (min/avg/max) = 9.435 | 9.435 | 9.435 Mbytes
    Step          Time           Temp          Press          Volume         v_Vat         Density         v_PEat         v_Hat        c_msdGe[4]     c_msdSb[4]     c_msdTe[4]       v_msdC        v_xfrac       v_xfracGST  
-     33000   33             622.45144      2737.306       14292.341      31.002908      6.1130286     -0.0057662499   0.12748561     133.77056      124.1041       118.33931      0              0.062906725    0.062906725  
-     34000   34             494.99132     -1249.6605      14416.612      31.272478      6.0603342     -0.026549208    0.012902844    137.00447      126.54918      119.51481      0              0.045553145    0.045553145  
-Loop time of 2.392 on 1 procs for 1000 steps with 461 atoms
+     33000   33             609.58888      8.657762       14457.71       31.361628      6.0431068     -0.014817274    0.063976821    144.17835      103.9248       103.49067      0              0.043383948    0.043383948  
+     34000   34             524.24267     -1638.0499      14404.912      31.247098      6.0652565     -0.037048126   -0.0013781682   142.4303       101.68358      104.09721      0              0.032537961    0.032537961  
+Loop time of 4.00841 on 1 procs for 1000 steps with 461 atoms
 
-Performance: 36.120 ns/day, 0.664 hours/ns, 418.060 timesteps/s, 192.726 katom-step/s
-99.3% CPU use with 1 MPI tasks x 1 OpenMP threads
+Performance: 21.555 ns/day, 1.113 hours/ns, 249.475 timesteps/s, 115.008 katom-step/s
+99.5% CPU use with 1 MPI tasks x 1 OpenMP threads
 
 MPI task timing breakdown:
 Section |  min time  |  avg time  |  max time  |%varavg| %total
 ---------------------------------------------------------------
-Pair    | 2.1119     | 2.1119     | 2.1119     |   0.0 | 88.29
-Neigh   | 0.010489   | 0.010489   | 0.010489   |   0.0 |  0.44
-Comm    | 0.063657   | 0.063657   | 0.063657   |   0.0 |  2.66
-Output  | 0.0042189  | 0.0042189  | 0.0042189  |   0.0 |  0.18
-Modify  | 0.14356    | 0.14356    | 0.14356    |   0.0 |  6.00
-Other   |            | 0.05818    |            |       |  2.43
+Pair    | 3.6654     | 3.6654     | 3.6654     |   0.0 | 91.44
+Neigh   | 0.011219   | 0.011219   | 0.011219   |   0.0 |  0.28
+Comm    | 0.079196   | 0.079196   | 0.079196   |   0.0 |  1.98
+Output  | 0.0047758  | 0.0047758  | 0.0047758  |   0.0 |  0.12
+Modify  | 0.17818    | 0.17818    | 0.17818    |   0.0 |  4.45
+Other   |            | 0.06962    |            |       |  1.74
 
 Nlocal:            461 ave         461 max         461 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-Nghost:           1475 ave        1475 max        1475 min
+Nghost:           1494 ave        1494 max        1494 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 Neighs:              0 ave           0 max           0 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-FullNghs:        21232 ave       21232 max       21232 min
+FullNghs:        21260 ave       21260 max       21260 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 
-Total # of neighbors = 21232
-Ave neighs/atom = 46.056399
-Neighbor list builds = 17
+Total # of neighbors = 21260
+Ave neighs/atom = 46.117137
+Neighbor list builds = 18
 Dangerous builds = 0
 write_data      snap_${T2}K.data
 write_data      snap_500K.data
@@ -1167,9 +1202,10 @@ variable        T1 equal 1500+100-100*11
 variable        T2 equal ${T1}-100
 variable        T2 equal 500-100
 unfix           npt
-fix             npt all npt temp ${T1} ${T2} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 500 ${T2} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 500 400 ${Tdamp} iso 0.0 0.0 ${Pdamp}
+fix             npt all npt temp ${T1} ${T2} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 500 ${T2} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 500 400 ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 500 400 0.1 ${baro} 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 500 400 0.1 iso 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 500 400 0.1 iso 0.0 0.0 1
 run             $(round(100.0/v_qrate*v_tscale*v_nps))
@@ -1178,34 +1214,34 @@ WARNING: Fix STORE/ATOM not (yet) compatible with Kokkos sorting on device (src/
 WARNING: Fix with atom-based arrays not (yet) compatible with Kokkos sorting on device, switching to legacy host sorting (src/KOKKOS/atom_kokkos.cpp:225)
 Per MPI rank memory allocation (min/avg/max) = 9.435 | 9.435 | 9.435 Mbytes
    Step          Time           Temp          Press          Volume         v_Vat         Density         v_PEat         v_Hat        c_msdGe[4]     c_msdSb[4]     c_msdTe[4]       v_msdC        v_xfrac       v_xfracGST  
-     34000   34             494.99132     -1249.6605      14416.612      31.272478      6.0603342     -0.026549208    0.012902844    137.00447      126.54918      119.51481      0              0.045553145    0.045553145  
-     35000   35             398.74885      3601.7655      14051.017      30.47943       6.2180187     -0.051052918    0.068896748    133.25173      124.50466      117.84293      0              0.065075922    0.065075922  
-Loop time of 2.38529 on 1 procs for 1000 steps with 461 atoms
+     34000   34             524.24267     -1638.0499      14404.912      31.247098      6.0652565     -0.037048126   -0.0013781682   142.4303       101.68358      104.09721      0              0.032537961    0.032537961  
+     35000   35             418.82252      2735.4978      14169.458      30.736351      6.1660431     -0.060518939    0.04597881     139.80397      102.54083      103.49982      0              0.065075922    0.065075922  
+Loop time of 4.00045 on 1 procs for 1000 steps with 461 atoms
 
-Performance: 36.222 ns/day, 0.663 hours/ns, 419.236 timesteps/s, 193.268 katom-step/s
-99.2% CPU use with 1 MPI tasks x 1 OpenMP threads
+Performance: 21.598 ns/day, 1.111 hours/ns, 249.972 timesteps/s, 115.237 katom-step/s
+99.5% CPU use with 1 MPI tasks x 1 OpenMP threads
 
 MPI task timing breakdown:
 Section |  min time  |  avg time  |  max time  |%varavg| %total
 ---------------------------------------------------------------
-Pair    | 2.1071     | 2.1071     | 2.1071     |   0.0 | 88.34
-Neigh   | 0.0097162  | 0.0097162  | 0.0097162  |   0.0 |  0.41
-Comm    | 0.063237   | 0.063237   | 0.063237   |   0.0 |  2.65
-Output  | 0.0060496  | 0.0060496  | 0.0060496  |   0.0 |  0.25
-Modify  | 0.14199    | 0.14199    | 0.14199    |   0.0 |  5.95
-Other   |            | 0.05719    |            |       |  2.40
+Pair    | 3.6606     | 3.6606     | 3.6606     |   0.0 | 91.51
+Neigh   | 0.0099065  | 0.0099065  | 0.0099065  |   0.0 |  0.25
+Comm    | 0.077975   | 0.077975   | 0.077975   |   0.0 |  1.95
+Output  | 0.0060956  | 0.0060956  | 0.0060956  |   0.0 |  0.15
+Modify  | 0.17723    | 0.17723    | 0.17723    |   0.0 |  4.43
+Other   |            | 0.06863    |            |       |  1.72
 
 Nlocal:            461 ave         461 max         461 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-Nghost:           1510 ave        1510 max        1510 min
+Nghost:           1486 ave        1486 max        1486 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 Neighs:              0 ave           0 max           0 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-FullNghs:        21840 ave       21840 max       21840 min
+FullNghs:        21618 ave       21618 max       21618 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 
-Total # of neighbors = 21840
-Ave neighs/atom = 47.375271
+Total # of neighbors = 21618
+Ave neighs/atom = 46.893709
 Neighbor list builds = 16
 Dangerous builds = 0
 write_data      snap_${T2}K.data
@@ -1219,9 +1255,10 @@ variable        T1 equal 1500+100-100*12
 variable        T2 equal ${T1}-100
 variable        T2 equal 400-100
 unfix           npt
-fix             npt all npt temp ${T1} ${T2} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 400 ${T2} ${Tdamp} iso 0.0 0.0 ${Pdamp}
-fix             npt all npt temp 400 300 ${Tdamp} iso 0.0 0.0 ${Pdamp}
+fix             npt all npt temp ${T1} ${T2} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 400 ${T2} ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 400 300 ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 400 300 0.1 ${baro} 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 400 300 0.1 iso 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 400 300 0.1 iso 0.0 0.0 1
 run             $(round(100.0/v_qrate*v_tscale*v_nps))
@@ -1230,35 +1267,35 @@ WARNING: Fix STORE/ATOM not (yet) compatible with Kokkos sorting on device (src/
 WARNING: Fix with atom-based arrays not (yet) compatible with Kokkos sorting on device, switching to legacy host sorting (src/KOKKOS/atom_kokkos.cpp:225)
 Per MPI rank memory allocation (min/avg/max) = 9.435 | 9.435 | 9.435 Mbytes
    Step          Time           Temp          Press          Volume         v_Vat         Density         v_PEat         v_Hat        c_msdGe[4]     c_msdSb[4]     c_msdTe[4]       v_msdC        v_xfrac       v_xfracGST  
-     35000   35             398.74885      3601.7655      14051.017      30.47943       6.2180187     -0.051052918    0.068896748    133.25173      124.50466      117.84293      0              0.065075922    0.065075922  
-     36000   36             310.47513     -551.16926      14109.929      30.607221      6.1920573     -0.076313614   -0.046797885    132.6231       126.23692      117.56912      0              0.05856833     0.05856833   
-Loop time of 2.37736 on 1 procs for 1000 steps with 461 atoms
+     35000   35             418.82252      2735.4978      14169.458      30.736351      6.1660431     -0.060518939    0.04597881     139.80397      102.54083      103.49982      0              0.065075922    0.065075922  
+     36000   36             301.31338      613.56358      14018.692      30.40931       6.2323566     -0.083281792   -0.03277303     137.659        101.75374      103.48076      0              0.034707158    0.034707158  
+Loop time of 3.99446 on 1 procs for 1000 steps with 461 atoms
 
-Performance: 36.343 ns/day, 0.660 hours/ns, 420.634 timesteps/s, 193.912 katom-step/s
-99.3% CPU use with 1 MPI tasks x 1 OpenMP threads
+Performance: 21.630 ns/day, 1.110 hours/ns, 250.347 timesteps/s, 115.410 katom-step/s
+99.5% CPU use with 1 MPI tasks x 1 OpenMP threads
 
 MPI task timing breakdown:
 Section |  min time  |  avg time  |  max time  |%varavg| %total
 ---------------------------------------------------------------
-Pair    | 2.1041     | 2.1041     | 2.1041     |   0.0 | 88.51
-Neigh   | 0.0081736  | 0.0081736  | 0.0081736  |   0.0 |  0.34
-Comm    | 0.062086   | 0.062086   | 0.062086   |   0.0 |  2.61
-Output  | 0.0045347  | 0.0045347  | 0.0045347  |   0.0 |  0.19
-Modify  | 0.1421     | 0.1421     | 0.1421     |   0.0 |  5.98
-Other   |            | 0.05633    |            |       |  2.37
+Pair    | 3.6605     | 3.6605     | 3.6605     |   0.0 | 91.64
+Neigh   | 0.0081251  | 0.0081251  | 0.0081251  |   0.0 |  0.20
+Comm    | 0.076516   | 0.076516   | 0.076516   |   0.0 |  1.92
+Output  | 0.0047649  | 0.0047649  | 0.0047649  |   0.0 |  0.12
+Modify  | 0.17712    | 0.17712    | 0.17712    |   0.0 |  4.43
+Other   |            | 0.06746    |            |       |  1.69
 
 Nlocal:            461 ave         461 max         461 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-Nghost:           1482 ave        1482 max        1482 min
+Nghost:           1480 ave        1480 max        1480 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 Neighs:              0 ave           0 max           0 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-FullNghs:        21742 ave       21742 max       21742 min
+FullNghs:        21932 ave       21932 max       21932 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 
-Total # of neighbors = 21742
-Ave neighs/atom = 47.16269
-Neighbor list builds = 14
+Total # of neighbors = 21932
+Ave neighs/atom = 47.574837
+Neighbor list builds = 13
 Dangerous builds = 0
 write_data      snap_${T2}K.data
 write_data      snap_300K.data
@@ -1272,7 +1309,8 @@ quench_end_ps 36
 dump_modify     traj every ${dump_hold}
 dump_modify     traj every 5000
 unfix           npt
-fix             npt all npt temp 300.0 300.0 ${Tdamp} iso 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 300.0 300.0 ${Tdamp} ${baro} 0.0 0.0 ${Pdamp}
+fix             npt all npt temp 300.0 300.0 0.1 ${baro} 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 300.0 300.0 0.1 iso 0.0 0.0 ${Pdamp}
 fix             npt all npt temp 300.0 300.0 0.1 iso 0.0 0.0 1
 run             $(round(50*v_tscale*v_nps))
@@ -1281,39 +1319,39 @@ WARNING: Fix STORE/ATOM not (yet) compatible with Kokkos sorting on device (src/
 WARNING: Fix with atom-based arrays not (yet) compatible with Kokkos sorting on device, switching to legacy host sorting (src/KOKKOS/atom_kokkos.cpp:225)
 Per MPI rank memory allocation (min/avg/max) = 9.435 | 9.435 | 9.435 Mbytes
    Step          Time           Temp          Press          Volume         v_Vat         Density         v_PEat         v_Hat        c_msdGe[4]     c_msdSb[4]     c_msdTe[4]       v_msdC        v_xfrac       v_xfracGST  
-     36000   36             310.47513     -551.16926      14109.929      30.607221      6.1920573     -0.076313614   -0.046797885    132.6231       126.23692      117.56912      0              0.05856833     0.05856833   
-     37000   37             309.7937      -1153.4239      14115.206      30.618669      6.1897421     -0.084913727   -0.066999315    132.24058      125.78192      116.87729      0              0.075921909    0.075921909  
-     38000   38             308.98297      696.28907      13992.126      30.351684      6.2441894     -0.08606705    -0.033023981    131.78204      126.30182      116.50326      0              0.10195228     0.10195228   
-     39000   39             303.48665     -1866.8536      14162.286      30.720793      6.1691657     -0.090269284   -0.086921471    133.07036      128.64387      117.54255      0              0.10412148     0.10412148   
-     40000   40             281.88461      758.75189      14006.058      30.381904      6.2379785     -0.095200061   -0.044454521    132.64388      126.98969      117.30309      0              0.09978308     0.09978308   
-     41000   41             284.33021     -823.42497      14151.91       30.698287      6.1736886     -0.09438239    -0.073486672    133.20451      129.1238       118.29577      0              0.082429501    0.082429501  
-Loop time of 11.8775 on 1 procs for 5000 steps with 461 atoms
+     36000   36             301.31338      613.56358      14018.692      30.40931       6.2323566     -0.083281792   -0.03277303     137.659        101.75374      103.48076      0              0.034707158    0.034707158  
+     37000   37             293.64389      1338.5306      14052.429      30.482493      6.2173939     -0.089274259   -0.025933693    138.06764      102.60556      103.98269      0              0.04989154     0.04989154   
+     38000   38             287.94848      215.73251      13995.753      30.359551      6.2425715     -0.0915543     -0.050326874    137.54806      102.05094      103.10253      0              0.056399132    0.056399132  
+     39000   39             286.65451      1301.2106      13930.691      30.218419      6.2717268     -0.093283415   -0.031768845    136.02958      101.78353      102.93903      0              0.047722343    0.047722343  
+     40000   40             307.28498     -769.09106      14009.217      30.388757      6.2365717     -0.094223141   -0.069177082    136.62346      101.34131      103.38415      0              0.052060738    0.052060738  
+     41000   41             298.90004      389.66214      13944.951      30.249352      6.2653132     -0.094481212   -0.048572274    136.28512      102.26294      104.09285      0              0.054229935    0.054229935  
+Loop time of 19.9592 on 1 procs for 5000 steps with 461 atoms
 
-Performance: 36.371 ns/day, 0.660 hours/ns, 420.962 timesteps/s, 194.064 katom-step/s
-99.2% CPU use with 1 MPI tasks x 1 OpenMP threads
+Performance: 21.644 ns/day, 1.109 hours/ns, 250.511 timesteps/s, 115.486 katom-step/s
+99.5% CPU use with 1 MPI tasks x 1 OpenMP threads
 
 MPI task timing breakdown:
 Section |  min time  |  avg time  |  max time  |%varavg| %total
 ---------------------------------------------------------------
-Pair    | 10.532     | 10.532     | 10.532     |   0.0 | 88.67
-Neigh   | 0.035712   | 0.035712   | 0.035712   |   0.0 |  0.30
-Comm    | 0.30815    | 0.30815    | 0.30815    |   0.0 |  2.59
-Output  | 0.013929   | 0.013929   | 0.013929   |   0.0 |  0.12
-Modify  | 0.70811    | 0.70811    | 0.70811    |   0.0 |  5.96
-Other   |            | 0.2795     |            |       |  2.35
+Pair    | 18.304     | 18.304     | 18.304     |   0.0 | 91.71
+Neigh   | 0.036645   | 0.036645   | 0.036645   |   0.0 |  0.18
+Comm    | 0.38139    | 0.38139    | 0.38139    |   0.0 |  1.91
+Output  | 0.015544   | 0.015544   | 0.015544   |   0.0 |  0.08
+Modify  | 0.88652    | 0.88652    | 0.88652    |   0.0 |  4.44
+Other   |            | 0.3349     |            |       |  1.68
 
 Nlocal:            461 ave         461 max         461 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-Nghost:           1484 ave        1484 max        1484 min
+Nghost:           1529 ave        1529 max        1529 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 Neighs:              0 ave           0 max           0 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-FullNghs:        21896 ave       21896 max       21896 min
+FullNghs:        22262 ave       22262 max       22262 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 
-Total # of neighbors = 21896
-Ave neighs/atom = 47.496746
-Neighbor list builds = 60
+Total # of neighbors = 22262
+Ave neighs/atom = 48.290672
+Neighbor list builds = 58
 Dangerous builds = 0
 variable        rdf_ps   delete
 variable        rdf_ps   index $(50*v_tscale)
@@ -1329,7 +1367,7 @@ include         /scratch/gilbreth/rapplet/cgst_allegro_sims/common/in.rdf
 # Sb-Sb Sb-Te Sb-C Te-Te Te-C C-C), each with its running coordination number. 300 bins to 6.0 A.
 #
 # fix ave/time only writes on timesteps that are multiples of Nfreq, and only when the whole sampling window
-# lies after the fix was defined. The example run in md_meltquench lost its RDF for this reason. So first run
+# lies after the fix was defined. An early example run lost its RDF for this reason. So first run
 # "pad" steps up to the next multiple of Nfreq, then define the fix and run exactly one window.
 
 variable        rdf_N   equal round(${rdf_ps}/${dt})        # window length (steps) = Nfreq
@@ -1378,38 +1416,38 @@ WARNING: Fix STORE/ATOM not (yet) compatible with Kokkos sorting on device (src/
 WARNING: Fix with atom-based arrays not (yet) compatible with Kokkos sorting on device, switching to legacy host sorting (src/KOKKOS/atom_kokkos.cpp:225)
 Per MPI rank memory allocation (min/avg/max) = 10.08 | 10.08 | 10.08 Mbytes
    Step          Time           Temp          Press          Volume         v_Vat         Density         v_PEat         v_Hat        c_msdGe[4]     c_msdSb[4]     c_msdTe[4]       v_msdC        v_xfrac       v_xfracGST  
-     41000   41             284.33021     -823.42497      14151.91       30.698287      6.1736886     -0.09438239    -0.073486672    133.20451      129.1238       118.29577      0              0.082429501    0.082429501  
-     42000   42             310.66344      560.82353      14025.032      30.423062      6.2295394     -0.092712413   -0.041993874    132.58277      128.50338      117.41632      0              0.093275488    0.093275488  
-     43000   43             299.51858      39.236096      14042.014      30.459901      6.2220054     -0.092205811   -0.052828039    133.5379       127.73968      117.11997      0              0.088937093    0.088937093  
-     44000   44             301.84894      354.72153      14044.698      30.465722      6.2208164     -0.098433673   -0.052756167    134.25111      128.67409      117.7095       0              0.10629067     0.10629067   
-     45000   45             309.71102     -184.20261      14038.637      30.452575      6.2235021     -0.097553668   -0.061108356    134.17328      128.12866      117.89538      0              0.13882863     0.13882863   
-Loop time of 9.51925 on 1 procs for 4000 steps with 461 atoms
+     41000   41             298.90004      389.66214      13944.951      30.249352      6.2653132     -0.094481212   -0.048572274    136.28512      102.26294      104.09285      0              0.054229935    0.054229935  
+     42000   42             312.5583      -1258.4907      13963.025      30.288557      6.2572035     -0.096650358   -0.080127967    136.81497      102.18445      103.86969      0              0.056399132    0.056399132  
+     43000   43             285.50805      1092.1766      13990.67       30.348525      6.2448394     -0.096352936   -0.038840104    136.7506       102.20357      103.85952      0              0.045553145    0.045553145  
+     44000   44             280.83517      1537.3141      13906.616      30.166196      6.2825842     -0.097522891   -0.032355892    136.19631      101.20478      103.07815      0              0.045553145    0.045553145  
+     45000   45             284.91898     -207.06757      13994.038      30.355831      6.2433364     -0.098519897   -0.065694348    135.98113      102.63525      104.02357      0              0.036876356    0.036876356  
+Loop time of 15.973 on 1 procs for 4000 steps with 461 atoms
 
-Performance: 36.305 ns/day, 0.661 hours/ns, 420.201 timesteps/s, 193.713 katom-step/s
-99.2% CPU use with 1 MPI tasks x 1 OpenMP threads
+Performance: 21.637 ns/day, 1.109 hours/ns, 250.423 timesteps/s, 115.445 katom-step/s
+99.5% CPU use with 1 MPI tasks x 1 OpenMP threads
 
 MPI task timing breakdown:
 Section |  min time  |  avg time  |  max time  |%varavg| %total
 ---------------------------------------------------------------
-Pair    | 8.4368     | 8.4368     | 8.4368     |   0.0 | 88.63
-Neigh   | 0.034333   | 0.034333   | 0.034333   |   0.0 |  0.36
-Comm    | 0.24496    | 0.24496    | 0.24496    |   0.0 |  2.57
-Output  | 0.013734   | 0.013734   | 0.013734   |   0.0 |  0.14
-Modify  | 0.56774    | 0.56774    | 0.56774    |   0.0 |  5.96
-Other   |            | 0.2217     |            |       |  2.33
+Pair    | 14.64      | 14.64      | 14.64      |   0.0 | 91.66
+Neigh   | 0.037793   | 0.037793   | 0.037793   |   0.0 |  0.24
+Comm    | 0.30537    | 0.30537    | 0.30537    |   0.0 |  1.91
+Output  | 0.013299   | 0.013299   | 0.013299   |   0.0 |  0.08
+Modify  | 0.7088     | 0.7088     | 0.7088     |   0.0 |  4.44
+Other   |            | 0.2676     |            |       |  1.68
 
 Nlocal:            461 ave         461 max         461 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-Nghost:           1483 ave        1483 max        1483 min
+Nghost:           1527 ave        1527 max        1527 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 Neighs:              0 ave           0 max           0 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-FullNghs:        22044 ave       22044 max       22044 min
+FullNghs:        22120 ave       22120 max       22120 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 
-Total # of neighbors = 22044
-Ave neighs/atom = 47.817787
-Neighbor list builds = 48
+Total # of neighbors = 22120
+Ave neighs/atom = 47.982646
+Neighbor list builds = 47
 Dangerous builds = 0
 fix             rdf all ave/time ${rdf_nev} ${rdf_nrep} ${rdf_N} c_rdf[*] file ${rdf_file} mode vector
 fix             rdf all ave/time 100 ${rdf_nrep} ${rdf_N} c_rdf[*] file ${rdf_file} mode vector
@@ -1422,38 +1460,38 @@ WARNING: Fix STORE/ATOM not (yet) compatible with Kokkos sorting on device (src/
 WARNING: Fix with atom-based arrays not (yet) compatible with Kokkos sorting on device, switching to legacy host sorting (src/KOKKOS/atom_kokkos.cpp:225)
 Per MPI rank memory allocation (min/avg/max) = 10.08 | 10.08 | 10.08 Mbytes
    Step          Time           Temp          Press          Volume         v_Vat         Density         v_PEat         v_Hat        c_msdGe[4]     c_msdSb[4]     c_msdTe[4]       v_msdC        v_xfrac       v_xfracGST  
-     45000   45             309.71102     -184.20261      14038.637      30.452575      6.2235021     -0.097553668   -0.061108356    134.17328      128.12866      117.89538      0              0.13882863     0.13882863   
-     46000   46             299.58771      191.35717      14131.614      30.65426       6.1825556     -0.092301649   -0.049999685    134.71216      129.11398      118.44463      0              0.11713666     0.11713666   
-     47000   47             287.57666      545.22226      14085.396      30.554005      6.202842      -0.096152309   -0.048663185    134.66505      127.78184      117.96496      0              0.097613883    0.097613883  
-     48000   48             312.68369     -421.54795      14053.474      30.484759      6.2169318     -0.097055574   -0.06474654     133.00197      128.31799      117.90978      0              0.10412148     0.10412148   
-     49000   49             272.29261     -191.06914      14062.568      30.504485      6.2129115     -0.097372306   -0.065889915    133.21784      128.80834      117.58968      0              0.088937093    0.088937093  
-     50000   50             322.43346      1463.7251      13997.174      30.362634      6.2419375     -0.098772351   -0.029446105    132.69745      129.24933      117.55539      0              0.093275488    0.093275488  
-Loop time of 12.0355 on 1 procs for 5000 steps with 461 atoms
+     45000   45             284.91898     -207.06757      13994.038      30.355831      6.2433364     -0.098519897   -0.065694348    135.98113      102.63525      104.02357      0              0.036876356    0.036876356  
+     46000   46             297.04328     -690.92998      14032.793      30.439899      6.2260938     -0.096910536   -0.071725008    135.63173      102.28954      104.1485       0              0.080260304    0.080260304  
+     47000   47             293.33004     -1608.492       14114.32       30.616746      6.1901309     -0.09931357    -0.092217363    137.5539       102.36043      104.4792       0              0.060737527    0.060737527  
+     48000   48             311.38582     -953.36733      13983.509      30.332991      6.2480375     -0.099271623   -0.077158655    137.08367      101.40544      104.72837      0              0.080260304    0.080260304  
+     49000   49             299.54348      359.05993      13931.908      30.221058      6.2711789     -0.09863867    -0.053230857    136.89863      101.48593      103.87068      0              0.10412148     0.10412148   
+     50000   50             324.55993     -443.8085       14006.53       30.382929      6.2377682     -0.098125304   -0.064679821    137.61639      101.56352      104.1624       0              0.080260304    0.080260304  
+Loop time of 20.1002 on 1 procs for 5000 steps with 461 atoms
 
-Performance: 35.894 ns/day, 0.669 hours/ns, 415.439 timesteps/s, 191.517 katom-step/s
-99.3% CPU use with 1 MPI tasks x 1 OpenMP threads
+Performance: 21.492 ns/day, 1.117 hours/ns, 248.754 timesteps/s, 114.676 katom-step/s
+99.5% CPU use with 1 MPI tasks x 1 OpenMP threads
 
 MPI task timing breakdown:
 Section |  min time  |  avg time  |  max time  |%varavg| %total
 ---------------------------------------------------------------
-Pair    | 10.563     | 10.563     | 10.563     |   0.0 | 87.76
-Neigh   | 0.044589   | 0.044589   | 0.044589   |   0.0 |  0.37
-Comm    | 0.30859    | 0.30859    | 0.30859    |   0.0 |  2.56
-Output  | 0.013444   | 0.013444   | 0.013444   |   0.0 |  0.11
-Modify  | 0.82501    | 0.82501    | 0.82501    |   0.0 |  6.85
-Other   |            | 0.2811     |            |       |  2.34
+Pair    | 18.301     | 18.301     | 18.301     |   0.0 | 91.05
+Neigh   | 0.048728   | 0.048728   | 0.048728   |   0.0 |  0.24
+Comm    | 0.38288    | 0.38288    | 0.38288    |   0.0 |  1.90
+Output  | 0.015522   | 0.015522   | 0.015522   |   0.0 |  0.08
+Modify  | 1.017      | 1.017      | 1.017      |   0.0 |  5.06
+Other   |            | 0.3351     |            |       |  1.67
 
 Nlocal:            461 ave         461 max         461 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-Nghost:           1499 ave        1499 max        1499 min
+Nghost:           1505 ave        1505 max        1505 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-Neighs:          11034 ave       11034 max       11034 min
+Neighs:          11057 ave       11057 max       11057 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
-FullNghs:        22068 ave       22068 max       22068 min
+FullNghs:        22114 ave       22114 max       22114 min
 Histogram: 1 0 0 0 0 0 0 0 0 0
 
-Total # of neighbors = 22068
-Ave neighs/atom = 47.869848
+Total # of neighbors = 22114
+Ave neighs/atom = 47.969631
 Neighbor list builds = 61
 Dangerous builds = 0
 unfix           rdf
@@ -1482,4 +1520,4 @@ Neighbor list info ...
       pair build: copy/kk/device
       stencil: none
       bin: none
-Total wall time: 0:01:59
+Total wall time: 0:03:16

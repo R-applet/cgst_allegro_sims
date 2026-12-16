@@ -1,0 +1,3 @@
+start_from /scratch/gilbreth/rapplet/cgst_allegro_sims/tests/mq_logic/x10/liquid_1500K.data
+quench_start_ps 0
+quench_end_ps 12
