@@ -1,0 +1,8 @@
+# MODEL_ID rushik_zbl_pairwise, criterion 3.9/0.6/4, XSTOP 0.65, X_END 0.40, BARO aniso, MAX_NS 2
+# MODEL_ID rushik_zbl_pairwise; runs used: rushik_zbl_pairwise
+# x_c: --x-end 0.4; clusters: criterion q_rc 3.9 q_thr 0.6 q_nmin 4, t_nuc at 220 atoms
+anneal_x10_T500_r1           t_nuc 248  v_growth nan  single_grain nan  x_a 0.0709  x_c 0.4  x_c_from x-end  t_inc 116  t50 nan  n_JMAK 0.4973  k_JMAK 0.00981  t_end 2000  xfrac_end 0.1947  sdev_base 0.2369  sdev_end 0.3498  sdev_z 3.789
+anneal_x10_T500_r2           t_nuc 414  v_growth nan  single_grain nan  x_a 0.06687  x_c 0.4  x_c_from x-end  t_inc 97  t50 nan  n_JMAK 0.5189  k_JMAK 0.009297  t_end 2000  xfrac_end 0.1971  sdev_base 0.2839  sdev_end 0.311  sdev_z 0.616
+anneal_x10_T500_r3           t_nuc 334  v_growth nan  single_grain nan  x_a 0.06612  x_c 0.4  x_c_from x-end  t_inc 121  t50 nan  n_JMAK 0.5148  k_JMAK 0.009476  t_end 2000  xfrac_end 0.1962  sdev_base 0.3198  sdev_end 0.2198  sdev_z -2.639
+anneal_x10_T500              n=3 mean +- sample std: t_nuc 332 +- 83  v_growth nan +- nan  single_grain nan +- nan  x_a 0.06796 +- 0.0026  x_c 0.4 +- 6.8e-17  t_inc 111.3 +- 13  t50 nan +- nan  n_JMAK 0.5104 +- 0.011  k_JMAK 0.009527 +- 0.00026  t_end 2000 +- 0  xfrac_end 0.196 +- 0.0012  sdev_base 0.2802 +- 0.042  sdev_end 0.2935 +- 0.067  sdev_z 0.5887 +- 3.2
+anneal_x10_T500              nucleation: n_nucleated 3  n_runs 3  J_surv_per_m3_s 3.218e+33  J_surv_rel_err 0.5774  n_base 67  n_star 521.7  tau_J_ps 1590  J_per_m3_s 6.718e+32  n_replicas 3

@@ -1,0 +1,7 @@
+# MODEL_ID rushik_zbl_pairwise, criterion 3.9/0.6/4, XSTOP 0.65, X_END 0.65, BARO aniso, MAX_NS 2
+# MODEL_ID rushik_zbl_pairwise; runs used: rushik_zbl_pairwise
+# x_c: --x-end 0.65
+anneal_x2p5_T700_r1          x_a 0.03645  x_c 0.65  x_c_from x-end  t_inc nan  t50 nan  n_JMAK nan  k_JMAK nan  t_end 2000  xfrac_end 0.02798  sdev_base 0.1827  sdev_end 0.1835  sdev_z 0.0271
+anneal_x2p5_T700_r2          x_a 0.03877  x_c 0.65  x_c_from x-end  t_inc nan  t50 nan  n_JMAK nan  k_JMAK nan  t_end 2000  xfrac_end 0.0261  sdev_base 0.177  sdev_end 0.1786  sdev_z 0.0557
+anneal_x2p5_T700_r3          x_a 0.03785  x_c 0.65  x_c_from x-end  t_inc nan  t50 nan  n_JMAK nan  k_JMAK nan  t_end 2000  xfrac_end 0.02874  sdev_base 0.1736  sdev_end 0.1805  sdev_z 0.2652
+anneal_x2p5_T700             n=3 mean +- sample std: x_a 0.03769 +- 0.0012  x_c 0.65 +- 0  t_inc nan +- nan  t50 nan +- nan  n_JMAK nan +- nan  k_JMAK nan +- nan  t_end 2000 +- 0  xfrac_end 0.02761 +- 0.0014  sdev_base 0.1778 +- 0.0046  sdev_end 0.1809 +- 0.0025  sdev_z 0.116 +- 0.13

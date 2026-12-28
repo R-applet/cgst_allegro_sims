@@ -7,6 +7,9 @@ Writes (png 200 dpi + pdf):
       for nequip_zbl and rushik_zbl_pairwise (10 K/ps only: these models have no 5 and 1 K/ps quenches, so the
       rate figures of the nequip_no_zbl report are not drawn)
   meltquench/results/<m>/trig/trig_heating   density on the 10 K/ps heat of the trigonal cells (every model with trig/)
+  meltquench/results/nequip_no_zbl/figures/quench_order_q1L   xfracGST on cooling at 10 and 1 K/ps from the same r1
+      liquid, every composition (only nequip_no_zbl has <cell>_q1L_r1 runs)
+  recryst/results/rushik_zbl_pairwise/figures/grid_times   t_inc and t50 of the 2 ns anneal grid against nequip_no_zbl
   recryst/results/<m>/figures/ramp_xfrac     xfracGST on the 0.2 K/ps ramp, x0/x5/x10 r1 (from recryst/runs/<m>)
 
 Usage: env/cgst-ana/bin/python analysis/results_figures.py
@@ -97,9 +100,57 @@ def ramp(m):
     save(fig, ROOT / "recryst/results" / m / "figures", "ramp_xfrac")
 
 
+CELLS5 = ["x0", "x1", "x2p5", "x5", "x10"]
+
+
+def quench_order_q1L():
+    m = "nequip_no_zbl"
+    mf.RUNS = ROOT / "meltquench/runs" / m
+    fig, axs = plt.subplots(1, 5, figsize=(13, 2.9), sharey=True)
+    for ax, c in zip(axs, CELLS5):
+        for q, lab, ls, col in (("q10", "10 K/ps", "--", mf.MUTED), ("q1L", "1 K/ps", "-", "#1c5cab")):
+            ax.plot(*mf.quench_xfrac(f"{c}_{q}_r1"), ls=ls, color=col, label=lab, lw=1.6)
+        ax.set_title(mf.LABEL[c], fontsize=10); ax.set_xlim(1000, 290); ax.set_xlabel("temperature (K)")
+    axs[0].set_ylabel("xfracGST"); axs[0].legend(fontsize=9, loc="upper left")
+    fig.tight_layout()
+    save(fig, ROOT / "meltquench/results" / m / "figures", "quench_order_q1L")
+
+
+def grid_rows(m, c, T):
+    """per-run {column: value} of recryst/results/<m>/grid_<c>_T<T>_clusters.txt"""
+    rows = []
+    for line in open(ROOT / f"recryst/results/{m}/grid_{c}_T{T}_clusters.txt"):
+        f = line.split()
+        if f and f[0].startswith("anneal_") and f[0][-3:-1] == "_r":
+            rows.append(dict(zip(f[1::2], f[2::2])))
+    return rows
+
+
+def grid_times(m):
+    fig, axs = plt.subplots(2, 5, figsize=(13, 5.2), sharex=True, sharey="row")
+    for j, c in enumerate(CELLS5):
+        for i, k in enumerate(("t_inc", "t50")):
+            for mm, col, mk, dx in (("nequip_no_zbl", mf.MUTED, "s", -5), (m, "#1c5cab", "o", 5)):
+                Ts, mean = [], []
+                for T in (500, 550, 600, 650, 700):
+                    rows = grid_rows(mm, c, T)
+                    v = [float(r[k]) for r in rows if r[k] != "nan"]
+                    axs[i, j].plot([T + dx] * len(v), v, mk, color=col, ms=4, alpha=0.6)
+                    if len(v) == len(rows):          # a mean only where every replica reached it
+                        Ts.append(T + dx); mean.append(np.mean(v))
+                axs[i, j].plot(Ts, mean, color=col, lw=1.4, marker=mk, ms=0, label=mm)
+            axs[i, j].set_yscale("log")
+        axs[0, j].set_title(mf.LABEL[c], fontsize=10); axs[1, j].set_xlabel("anneal temperature (K)")
+    axs[0, 0].set_ylabel("t_inc (ps)"); axs[1, 0].set_ylabel("t50 (ps)"); axs[0, 0].legend(fontsize=8)
+    fig.tight_layout()
+    save(fig, ROOT / "recryst/results" / m / "figures", "grid_times")
+
+
 if __name__ == "__main__":
     for m in MODELS[1:]:
         meltquench(m)
     for m in MODELS:
         trig(m)
         ramp(m)
+    quench_order_q1L()
+    grid_times("rushik_zbl_pairwise")
