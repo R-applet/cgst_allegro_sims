@@ -4,7 +4,8 @@ Method: `meltquench/README.md`. Settings: `meltquench/params/nequip_no_zbl.sh` (
 1500 K, 100 ps hold, 10 K/ps quench; 2 A100s per run). Runs in `meltquench/runs/nequip_no_zbl/`, each with its input
 record in `lmp_inputs/log.mq/`.
 
-**Status (2026-11-15):** done, including the 5 and 1 K/ps rate runs (Quench rate, below) and the report
+**Status (2026-12-28):** done, including the 5 and 1 K/ps rate runs (Quench rate, below), 1 K/ps glasses of every
+composition from the 10 K/ps liquids (1 K/ps from the same liquid, below) and the report
 (`report/`). All 15 runs (5 compositions × 3 replicas at 10 K/ps; pilot job 12359216, production
 job array 12363504, 3.6–4.9 h each on 2 A100s) passed the MSD gate, with no errors. Analysis: `mq_summary.txt`
 (`analysis/mq_summary.py`), `mq_structure.txt` and the per-group `.dat` tables (`analysis/mq_structure.py`, job
@@ -106,6 +107,40 @@ A100-80GBs (alta), 11.0 h and 13.5 h. All four passed the MSD gate (≥ 347 Å²
 </p>
 
 *Left: x0 glass at 300 K, 12 Å slab: crystal-like Ge/Sb/Te in blue · Right: x10 glass at 300 K: C atoms only, per quench rate*
+
+## 1 K/ps from the same liquid (every composition, one replica)
+
+Job array 13280684 (3 A30s per run, 11.6–14.7 h; 2026-12-16 to 12-18; analysed 2026-12-28). `submit.sh START=liquid`: each run
+`<cell>_q1L_r1` starts from the 1500 K liquid of `<cell>_q10_r1` (positions and velocities) and is quenched at
+1 K/ps, so each pair differs only in quench rate (and GPU type). All five finished without errors. Analysis (job 13739762):
+`mq_summary_q1L.txt`, `mq_structure_q1L.txt`, `<cell>_q1L_*.dat`. The runs have no heating ramp or hold, so
+Tm_app and liquid properties are those of the 10 K/ps parent. Each cell below: 10 K/ps r1 → 1 K/ps.
+
+| C (at.%) | xfracGST, 300 K | ρ glass (g/cc) | Z_Ge | Z_Sb | Z_Te | Z_C | C bonded to C | C in clusters ≥ 10 |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 0.144 → 0.283 | 6.239 → 6.240 | 4.43 → 4.51 | 3.80 → 3.88 | 2.99 → 3.09 | — | — | — |
+| 1.07 | 0.132 → 0.257 | 6.233 → 6.226 | 4.41 → 4.49 | 3.78 → 3.85 | 2.94 → 3.04 | 3.77 → 3.52 | 0.25 → 0.48 | 0 → 0 |
+| 2.54 | 0.129 → 0.235 | 6.213 → 6.209 | 4.40 → 4.47 | 3.77 → 3.85 | 2.91 → 3.00 | 3.45 → 3.28 | 0.49 → 0.70 | 0.00* → 0.17 |
+| 5.14 | 0.122 → 0.218 | 6.173 → 6.176 | 4.39 → 4.46 | 3.75 → 3.83 | 2.88 → 2.98 | 3.20 → 3.14 | 0.71 → 0.87 | 0.14* → 0.66 |
+| 9.96 | 0.128 → 0.217 | 6.094 → 6.105 | 4.38 → 4.44 | 3.71 → 3.80 | 2.84 → 2.93 | 3.04 → 3.09 | 0.87 → 0.95 | 0.53* → 0.89 |
+
+\* 10 K/ps mean of 3 replicas (`<cell>_q10_cclusters.dat`).
+
+- **1 K/ps raises the crystal-like order at every composition**, by 0.09–0.14 (×1.7–2.0), against a replica scatter of
+  ≤ 0.008 at 10 K/ps. The two rates separate from ~700 K down, and most of the rise is complete by 450 K. The increase is
+  smaller at higher C (+0.14 at 0% C, +0.09 at 10% C), consistent with C slowing crystallization.
+- **It repeats the earlier 1 K/ps runs**, which came from their own melts: x0 0.283 against 0.298, x10 0.217 against
+  0.214. Coordination agrees within 0.03 and density within 0.001 g/cc.
+- **Carbon clusters more at the slower rate at every C content.** The effect on the C–C fraction is largest at low
+  C (0.25 → 0.48 at 1.07%), and at 5% C large clusters go from a minority to most of the carbon (0.14 → 0.66).
+- **Density does not depend on rate:** −0.1 to +0.2%, with no trend in sign.
+- Tg (720–770 K) is within the unresolved range of the 10 K/ps fits or up to 85 K below its parent; the partial
+  crystallization overlaps the fit window, so it is not read as a rate effect.
+- Recryst keeps the 10 K/ps glasses: the 1 K/ps ones already contain crystal-like order at every composition.
+- One replica per composition: the size of each change has no error bar of its own.
+
+![xfracGST on cooling at 10 and 1 K/ps from the same liquid, per composition](figures/quench_order_q1L.png)
+*xfracGST on cooling at 10 and 1 K/ps from the same liquid, per composition*
 
 ## Report
 

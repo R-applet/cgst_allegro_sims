@@ -1,0 +1,33 @@
+# 1 replica(s): x2p5_q1L_r1
+# fraction of C atoms with this bonded-neighbour formula
+motif mean std
+C2 0.14477 nan
+Ge2C1 0.13139 nan
+Ge3Sb1 0.10665 nan
+Ge1C2 0.10476 nan
+C3 0.06380 nan
+Ge4 0.06120 nan
+Ge1Sb1C1 0.06072 nan
+Ge3C1 0.06037 nan
+Ge2Sb2 0.05066 nan
+Ge2Sb1C1 0.04332 nan
+Ge3Te1 0.02995 nan
+Sb1C2 0.02746 nan
+Te1C2 0.02403 nan
+Ge2Sb1Te1 0.02083 nan
+Ge1Sb3 0.01681 nan
+Ge1Sb2C1 0.01219 nan
+Ge1Te1C1 0.01172 nan
+Ge2Te1C1 0.00781 nan
+Ge1Sb2Te1 0.00769 nan
+Sb2C1 0.00687 nan
+Sb1Te1C1 0.00130 nan
+Sb3Te1 0.00130 nan
+Ge1Sb1Te1C1 0.00130 nan
+Ge2Te2 0.00130 nan
+Ge2C2 0.00107 nan
+Ge1C1 0.00024 nan
+Ge2Sb1 0.00012 nan
+Ge1Sb1Te1 0.00012 nan
+Ge1Sb2 0.00012 nan
+Ge3 0.00012 nan

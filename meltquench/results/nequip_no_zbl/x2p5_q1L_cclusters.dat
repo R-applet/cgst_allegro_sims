@@ -1,0 +1,16 @@
+# 1 replica(s): x2p5_q1L_r1
+# fraction of C atoms in C-C clusters of this size
+cluster_size mean std
+1 0.29688 nan
+2 0.07812 nan
+3 0.11719 nan
+4 0.11458 nan
+5 0.07812 nan
+6 0.04688 nan
+7 0.04557 nan
+8 0.05208 nan
+10 0.05208 nan
+12 0.03125 nan
+15 0.01953 nan
+17 0.04427 nan
+18 0.02344 nan

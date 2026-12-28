@@ -1,0 +1,5 @@
+x0_q1L_r1          frames  11  Z_Ge 4.505  Z_Sb 3.878  Z_Te 3.094
+x1_q1L_r1          frames  11  Z_Ge 4.494  Z_Sb 3.853  Z_Te 3.038  Z_C 3.515  C in C-C clusters (size > 1) 0.475
+x2p5_q1L_r1        frames  11  Z_Ge 4.471  Z_Sb 3.851  Z_Te 2.997  Z_C 3.277  C in C-C clusters (size > 1) 0.703
+x5_q1L_r1          frames  11  Z_Ge 4.460  Z_Sb 3.831  Z_Te 2.976  Z_C 3.143  C in C-C clusters (size > 1) 0.868
+x10_q1L_r1         frames  11  Z_Ge 4.438  Z_Sb 3.800  Z_Te 2.932  Z_C 3.091  C in C-C clusters (size > 1) 0.947

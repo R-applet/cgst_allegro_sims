@@ -1,0 +1,16 @@
+# 1 replica(s): x1_q1L_r1
+# fraction of atoms of each species with total coordination Z
+Z Ge_mean Ge_std Sb_mean Sb_std Te_mean Te_std C_mean C_std
+0 0.00000 nan 0.00000 nan 0.00004 nan 0.00000 nan
+1 0.00001 nan 0.00041 nan 0.00892 nan 0.00000 nan
+2 0.00113 nan 0.03020 nan 0.20615 nan 0.08409 nan
+3 0.09743 nan 0.35236 nan 0.55381 nan 0.31705 nan
+4 0.43487 nan 0.39025 nan 0.20140 nan 0.59886 nan
+5 0.34077 nan 0.18630 nan 0.02792 nan 0.00000 nan
+6 0.12483 nan 0.04046 nan 0.00176 nan 0.00000 nan
+7 0.00093 nan 0.00001 nan 0.00000 nan 0.00000 nan
+8 0.00003 nan 0.00000 nan 0.00000 nan 0.00000 nan
+9 0.00000 nan 0.00000 nan 0.00000 nan 0.00000 nan
+10 0.00000 nan 0.00000 nan 0.00000 nan 0.00000 nan
+11 0.00000 nan 0.00000 nan 0.00000 nan 0.00000 nan
+12 0.00000 nan 0.00000 nan 0.00000 nan 0.00000 nan
