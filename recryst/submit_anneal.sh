@@ -18,6 +18,9 @@
 # beyond 3 replicas the glasses are reused: such replicas share the glass structure and differ in their dynamics.
 # Run directory: runs/<MODEL_ID>/anneal_<cell>_T<TA>_r<rep>/, or .../anneal_<cell>_<TAG>_T<TA>_r<rep>/ with TAG set;
 # the glass is meltquench/runs/<MODEL_ID>/<cell>_q<QRATE>_r<glass>/amorphous_300K.data (MODEL_ID: common/model.sh).
+# Other source glasses (TAG required): GLASSQ (glass label in place of QRATE) and GLASSREP (one glass for every replica,
+# which then differ only in velocity seed), e.g. the 1 K/ps glasses <cell>_q1L_r1:
+#   sbatch --array=0-2,9-11 --export=ALL,TA=600,TAG=q1L,GLASSQ=1L,GLASSREP=1 submit_anneal.sh
 # Settings (--export=ALL,NAME=value): TA (K, required); NREP (replicas per cell, default 3); MAX_NS (hold length, ns)
 # and XSTOP (fix halt level on xfracGST), both from recryst/params/<MODEL_ID>.sh unless set; MAXCHAIN (jobs per chain,
 # default 4); EXTRA_VARS (extra LAMMPS -var options; not the criterion or barostat); TAG (optional run-name label for
@@ -42,6 +45,8 @@ source $ROOT/recryst/params/$MODEL_ID.sh         # MAX_NS, XSTOP, BARO, QRATE, Q
 MAX_NS=${m:-$MAX_NS}; XSTOP=${x:-$XSTOP}; NREP=${r:-${NREP:-3}}
 [ "$BARO" = "${BARO_DEFAULT:-$BARO}" ] || [ -n "${TAG:-}" ] || {   # a non-default barostat needs its own run directories
     echo "BARO=$BARO differs from the params default ${BARO_DEFAULT:-}: set TAG (RUNTAG in submit_grid.sh)" >&2; exit 1; }
+[ -z "${GLASSQ:-}${GLASSREP:-}" ] || [ -n "${TAG:-}" ] || {        # so do other source glasses
+    echo "GLASSQ/GLASSREP choose other glasses than the params': set TAG" >&2; exit 1; }
 [ -z "${NGPU:-}" ] || [ "$SLURM_NTASKS" = "$NGPU" ] || {
     echo "this job has $SLURM_NTASKS ranks, params NGPU=$NGPU: submit with --gpus-per-node=$NGPU --ntasks-per-node=$NGPU" >&2
     exit 1; }
@@ -52,9 +57,9 @@ CELLS=(x0 x1 x2p5 x5 x10)
 i=$SLURM_ARRAY_TASK_ID
 cell=${CELLS[$((i / NREP))]}
 rep=$((i % NREP + 1))
-glass=$(((rep - 1) % 3 + 1))                # meltquench/submit.sh makes 3 glasses per cell
+glass=${GLASSREP:-$(((rep - 1) % 3 + 1))}   # meltquench/submit.sh makes 3 glasses per cell
 run=runs/$MODEL_ID/anneal_${cell}${TAG:+_$TAG}_T${TA}_r${rep}
-src=$ROOT/meltquench/runs/$MODEL_ID/${cell}_q${QRATE}_r${glass}/amorphous_300K.data
+src=$ROOT/meltquench/runs/$MODEL_ID/${cell}_q${GLASSQ:-$QRATE}_r${glass}/amorphous_300K.data
 [ -e $src ] || { echo "no glass $src (run meltquench/submit.sh with this MODEL_ID first)" >&2; exit 1; }
 mkdir -p $run
 
