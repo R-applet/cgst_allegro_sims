@@ -1,5 +1,7 @@
 # Cascades: primary radiation damage in rocksalt Ge₂Sb₂Te₅ + C
 
+This folder contains results for cascade simulations
+
 A primary knock-on atom (PKA) gets a recoil energy in an equilibrated crystal and the collision cascade is followed
 until the damage relaxes. Each cascade can be paired with a no-PKA control that sees the same crystal, integrator and
 block lengths, so that the background of the defect analysis can be subtracted.
