@@ -1,0 +1,8 @@
+# MODEL_ID nequip_zbl, criterion 3.9/0.6/4, XSTOP 0.65, X_END 0.40, BARO aniso, MAX_NS 2
+# MODEL_ID nequip_zbl; runs used: nequip_zbl
+# x_c: --x-end 0.4; clusters: criterion q_rc 3.9 q_thr 0.6 q_nmin 4, t_nuc at 190 atoms
+anneal_x10_T600_r1           t_nuc 372  v_growth 2.393  single_grain 0.2266  x_a 0.05886  x_c 0.4  x_c_from x-end  t_inc 117  t50 926  n_JMAK 1.09  k_JMAK 0.0004732  t_end 2000  xfrac_end 0.4508  sdev_base 0.2119  sdev_end 0.2151  sdev_z 0.08666
+anneal_x10_T600_r2           t_nuc 170  v_growth 2.285  single_grain 0.03101  x_a 0.05845  x_c 0.4  x_c_from x-end  t_inc 88  t50 822  n_JMAK 0.996  k_JMAK 0.001094  t_end 2000  xfrac_end 0.4911  sdev_base 0.1847  sdev_end 0.1997  sdev_z 0.4844
+anneal_x10_T600_r3           t_nuc 164  v_growth 2.408  single_grain 0.01863  x_a 0.0582  x_c 0.4  x_c_from x-end  t_inc 87  t50 866  n_JMAK 1.018  k_JMAK 0.0009237  t_end 2000  xfrac_end 0.481  sdev_base 0.2173  sdev_end 0.431  sdev_z 6.53
+anneal_x10_T600              n=3 mean +- sample std: t_nuc 235.3 +- 1.2e+02  v_growth 2.362 +- 0.067  single_grain 0.09207 +- 0.12  x_a 0.0585 +- 0.00033  x_c 0.4 +- 6.8e-17  t_inc 97.33 +- 17  t50 871.3 +- 52  n_JMAK 1.035 +- 0.049  k_JMAK 0.0008302 +- 0.00032  t_end 2000 +- 0  xfrac_end 0.4743 +- 0.021  sdev_base 0.2046 +- 0.017  sdev_end 0.2819 +- 0.13  sdev_z 2.367 +- 3.6
+anneal_x10_T600              nucleation: n_nucleated 3  n_runs 3  J_surv_per_m3_s 4.507e+33  J_surv_rel_err 0.5774  n_base 54  n_star nan  tau_J_ps nan  J_per_m3_s nan  n_replicas 3

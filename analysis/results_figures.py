@@ -9,7 +9,7 @@ Writes (png 200 dpi + pdf):
   meltquench/results/<m>/trig/trig_heating   density on the 10 K/ps heat of the trigonal cells (every model with trig/)
   meltquench/results/nequip_no_zbl/figures/quench_order_q1L   xfracGST on cooling at 10 and 1 K/ps from the same r1
       liquid, every composition (only nequip_no_zbl has <cell>_q1L_r1 runs)
-  recryst/results/rushik_zbl_pairwise/figures/grid_times   t_inc and t50 of the 2 ns anneal grid against nequip_no_zbl
+  recryst/results/<ZBL model>/figures/grid_times   t_inc and t50 of the 2 ns anneal grid against nequip_no_zbl
   recryst/results/<m>/figures/ramp_xfrac     xfracGST on the 0.2 K/ps ramp, x0/x5/x10 r1 (from recryst/runs/<m>)
 
 Usage: env/cgst-ana/bin/python analysis/results_figures.py
@@ -153,4 +153,5 @@ if __name__ == "__main__":
         trig(m)
         ramp(m)
     quench_order_q1L()
-    grid_times("rushik_zbl_pairwise")
+    for m in MODELS[1:]:
+        grid_times(m)

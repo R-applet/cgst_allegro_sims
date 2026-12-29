@@ -1,0 +1,7 @@
+# MODEL_ID nequip_zbl, criterion 3.9/0.6/4, XSTOP 0.65, X_END 0.65, BARO aniso, MAX_NS 2
+# MODEL_ID nequip_zbl; runs used: nequip_zbl
+# x_c: --x-end 0.65
+anneal_x5_T600_r1            x_a 0.05586  x_c 0.65  x_c_from x-end  t_inc 209  t50 938  n_JMAK 1.029  k_JMAK 0.0008335  t_end 2000  xfrac_end 0.5813  sdev_base 0.1784  sdev_end 0.2934  sdev_z 4.461
+anneal_x5_T600_r2            x_a 0.05124  x_c 0.65  x_c_from x-end  t_inc 183  t50 861  n_JMAK 0.8942  k_JMAK 0.002148  t_end 2000  xfrac_end 0.5609  sdev_base 0.2264  sdev_end 0.3433  sdev_z 3.867
+anneal_x5_T600_r3            x_a 0.05158  x_c 0.65  x_c_from x-end  t_inc 192  t50 889  n_JMAK 1.082  k_JMAK 0.0006225  t_end 2000  xfrac_end 0.5969  sdev_base 0.2324  sdev_end 0.2356  sdev_z 0.1186
+anneal_x5_T600               n=3 mean +- sample std: x_a 0.05289 +- 0.0026  x_c 0.65 +- 0  t_inc 194.7 +- 13  t50 896 +- 39  n_JMAK 1.002 +- 0.097  k_JMAK 0.001201 +- 0.00083  t_end 2000 +- 0  xfrac_end 0.5797 +- 0.018  sdev_base 0.2124 +- 0.03  sdev_end 0.2908 +- 0.054  sdev_z 2.816 +- 2.4
