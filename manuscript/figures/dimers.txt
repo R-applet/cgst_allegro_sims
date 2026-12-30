@@ -1,0 +1,52 @@
+# analysis/training_figure.py; dimers, eV relative to isolated atoms; RMSE over the DFT dimers (r >= r_min), and within r <= 5 A below 5 eV;
+# E_model / E_ZBL at 0.3, 0.5, 0.75, 1.0 A; WELL: E rises with r by > 1 eV below r_min (attraction without DFT data)
+
+C-C  r_min 1.03 A, 61 DFT points, DFT minimum -8.85 eV at 1.28 A
+  allegro         RMSE  0.034 eV, below 5 eV  0.034   E/ZBL   0.822   2.509   0.723  -0.287   WELL 21.1 eV deep at 0.38 A
+  allegro_zbl     RMSE  0.047 eV, below 5 eV  0.047   E/ZBL   0.976   0.886   0.505  -0.284
+  allegro_pw_zbl  RMSE  0.033 eV, below 5 eV  0.033   E/ZBL   2.716   3.336   2.117  -0.286
+
+Ge-C  r_min 1.31 A, 49 DFT points, DFT minimum -5.44 eV at 1.81 A
+  allegro         RMSE  0.026 eV, below 5 eV  0.026   E/ZBL  13.089   9.204   0.140   0.347   WELL 1.4 eV deep at 0.77 A
+  allegro_zbl     RMSE  0.038 eV, below 5 eV  0.038   E/ZBL   1.904   2.577   1.882   0.586
+  allegro_pw_zbl  RMSE  0.037 eV, below 5 eV  0.037   E/ZBL   8.644   6.901   0.608   0.518
+
+Sb-C  r_min 1.31 A, 52 DFT points, DFT minimum -6.19 eV at 1.91 A
+  allegro         RMSE  0.037 eV, below 5 eV  0.030   E/ZBL  15.505  10.784   0.143   0.464   WELL 5.7 eV deep at 0.74 A
+  allegro_zbl     RMSE  0.052 eV, below 5 eV  0.051   E/ZBL   2.665   4.130   2.786   0.620   WELL 1.6 eV deep at 1.14 A
+  allegro_pw_zbl  RMSE  0.105 eV, below 5 eV  0.063   E/ZBL  10.601   8.314   0.594   0.572
+
+Te-C  r_min 1.31 A, 52 DFT points, DFT minimum -7.28 eV at 1.91 A
+  allegro         RMSE  0.180 eV, below 5 eV  0.156   E/ZBL  18.968  12.604   0.165   0.476   WELL 28.7 eV deep at 0.66 A
+  allegro_zbl     RMSE  0.039 eV, below 5 eV  0.038   E/ZBL   1.489   1.980   1.568   0.606
+  allegro_pw_zbl  RMSE  0.067 eV, below 5 eV  0.054   E/ZBL  12.307   8.250   0.535   0.578
+
+Ge-Ge  r_min 1.58 A, 44 DFT points, DFT minimum -4.03 eV at 2.43 A
+  allegro         RMSE  0.054 eV, below 5 eV  0.054   E/ZBL  11.325   8.294   0.099   0.236   WELL 35.5 eV deep at 0.69 A
+  allegro_zbl     RMSE  0.065 eV, below 5 eV  0.065   E/ZBL   1.705   2.508   2.210   0.907
+  allegro_pw_zbl  RMSE  0.022 eV, below 5 eV  0.022   E/ZBL   5.382   4.919   0.491   0.417
+
+Ge-Sb  r_min 1.58 A, 44 DFT points, DFT minimum -4.88 eV at 2.48 A
+  allegro         RMSE  0.032 eV, below 5 eV  0.028   E/ZBL  10.327   7.620   0.079   0.237   WELL 30.8 eV deep at 0.68 A
+  allegro_zbl     RMSE  0.026 eV, below 5 eV  0.026   E/ZBL   1.765   2.649   2.388   1.169
+  allegro_pw_zbl  RMSE  0.044 eV, below 5 eV  0.044   E/ZBL   5.071   4.904   0.476   0.420
+
+Ge-Te  r_min 1.58 A, 44 DFT points, DFT minimum -6.01 eV at 2.38 A
+  allegro         RMSE  0.077 eV, below 5 eV  0.077   E/ZBL  11.238   7.969   0.050   0.247   WELL 27.3 eV deep at 0.69 A
+  allegro_zbl     RMSE  0.070 eV, below 5 eV  0.061   E/ZBL   1.471   2.075   2.124   1.460
+  allegro_pw_zbl  RMSE  0.096 eV, below 5 eV  0.070   E/ZBL   6.322   5.018   0.482   0.436
+
+Sb-Sb  r_min 1.58 A, 44 DFT points, DFT minimum -5.93 eV at 2.53 A
+  allegro         RMSE  0.031 eV, below 5 eV  0.022   E/ZBL   8.841   6.419   0.069   0.212   WELL 69.7 eV deep at 0.67 A
+  allegro_zbl     RMSE  0.032 eV, below 5 eV  0.030   E/ZBL   1.758   2.749   2.836   1.495
+  allegro_pw_zbl  RMSE  0.210 eV, below 5 eV  0.087   E/ZBL   4.480   4.609   0.468   0.402
+
+Sb-Te  r_min 1.58 A, 44 DFT points, DFT minimum -5.00 eV at 2.58 A
+  allegro         RMSE  0.097 eV, below 5 eV  0.024   E/ZBL   9.345   6.532   0.044   0.225   WELL 43.9 eV deep at 0.67 A
+  allegro_zbl     RMSE  0.094 eV, below 5 eV  0.018   E/ZBL   1.574   2.340   2.523   1.712
+  allegro_pw_zbl  RMSE  0.063 eV, below 5 eV  0.035   E/ZBL   5.651   4.516   0.470   0.425
+
+Te-Te  r_min 1.58 A, 46 DFT points, DFT minimum -4.29 eV at 2.58 A
+  allegro         RMSE  0.198 eV, below 5 eV  0.021   E/ZBL   9.705   6.389   0.043   0.227   WELL 51.2 eV deep at 0.67 A
+  allegro_zbl     RMSE  0.142 eV, below 5 eV  0.037   E/ZBL   1.179   1.496   1.635   1.568
+  allegro_pw_zbl  RMSE  0.096 eV, below 5 eV  0.038   E/ZBL   7.066   5.185   0.469   0.447

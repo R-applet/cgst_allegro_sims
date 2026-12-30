@@ -4,9 +4,9 @@
 # here). There, the isolated dimer matched the same approach inside the crystal within a few % (crystal_scan.in).
 #
 # Variables: root, model (as every study); ti, tj = LAMMPS types (1 Ge, 2 Sb, 3 Te, 4 C); out = output file.
-# Atom 1 (type ti) at the origin, atom 2 (type tj) on +x from 0.20 to 7.00 A in 0.01 A steps; 40 A periodic box (images
-# >= 33 A away, beyond the 6 A cutoff). Output: r_A E_eV Fx2_eV_per_A (E absolute; the analysis takes it relative to
-# the last point, beyond the cutoff, i.e. two isolated atoms).
+# Atom 1 (type ti) at the origin, atom 2 (type tj) on +x from 0.20 to 5.99 A in 0.01 A steps (pair_style allegro stops with an
+# error when no pair is within the 6 A cutoff); 40 A periodic box (images >= 34 A away). Output: r_A E_eV Fx2_eV_per_A (E absolute; the analysis takes it relative to
+# the last point, where the cutoff envelope has brought it to two isolated atoms within ~1e-5 eV).
 
 units           metal
 atom_style      atomic
@@ -29,7 +29,7 @@ thermo_modify   norm no
 thermo          1
 
 print           "# r_A E_eV Fx2_eV_per_A  (types ${ti}-${tj})" file ${out} screen no
-variable        i loop 681
+variable        i loop 580
 label           scan
 variable        r equal 0.19+0.01*${i}
 set             atom 2 x ${r}
