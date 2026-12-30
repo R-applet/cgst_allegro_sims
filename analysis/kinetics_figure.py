@@ -1,11 +1,11 @@
-"""Crystallization kinetics from the isothermal anneals (manuscript Figure 5).
+"""Crystallization kinetics from the isothermal anneals (manuscript Figure 6).
 
 Reads recryst/results/<MODEL_ID>/ (growth_table.csv: t_nuc, t50 per run; grid_<cell>_T600_clusters.txt; grains_summary.csv)
 and, for nequip_no_zbl, the untracked runs recryst/runs/nequip_no_zbl/anneal_*. Writes manuscript/figures/kinetics.{png,pdf}:
-  a-c  2.5% C at 600 K (r1), 15 A slab: Te atoms of each grain coloured by lattice orientation (analysis/grains.py
+  a-c  2.5% C at 600 K (r1), 15 A slab: Te atoms of each grain colored by lattice orientation (analysis/grains.py
        segmentation), other Ge/Sb/Te gray, C black
   d    crystal-like Ge/Sb/Te fraction (criterion 3.9/0.6/4) against time at 600 K, three runs per composition
-  e,f  nucleation time and half-crystallization time against temperature, nequip; mean and sample std, only where all
+  e,f  nucleation time and half-crystallization time against temperature, allegro (nequip_no_zbl); mean and sample std, only where all
        three 2 ns runs reached it. No t50 for 10% C (f, h): its end point is 0.40, not 0.65, so it does not compare
   g    interface velocity v_flux (not the largest-cluster rate, see RESULTS.md section 2). 700 K: single-grain runs, x0 r3 r4,
        x1 4 ns runs. 2.5% C at 500 K is noise (RESULTS.md) and left out
@@ -24,7 +24,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import glass_figure as gf  # noqa: E402  (model names, colours, shared rcParams through the report module)
+import glass_figure as gf  # noqa: E402  (model names, colors, shared rcParams through the report module)
 import grains  # noqa: E402
 import plot_grains as pgr  # noqa: E402
 
@@ -64,7 +64,7 @@ def dump_frames(times):
 
 
 def ori_rgb(q):
-    """colour of a cubic orientation (x y z w): Rodrigues vector in the cubic fundamental zone, components +-(sqrt2 - 1)"""
+    """color of a cubic orientation (x y z w): Rodrigues vector in the cubic fundamental zone, components +-(sqrt2 - 1)"""
     from scipy.spatial.transform import Rotation as R
     r = (R.from_quat(q) * R.create_group("O")).as_quat()
     r = r[np.argmax(np.abs(r[:, 3]))]

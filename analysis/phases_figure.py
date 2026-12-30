@@ -20,7 +20,7 @@ ph = importlib.util.module_from_spec(_s)
 _s.loader.exec_module(ph)                        # sets its rcParams; its __main__ block does not run
 pc = ph.pc
 OUT = ROOT / "manuscript/figures"
-NAMES = {"nequip_no_zbl": "nequip", "nequip_zbl": "nequip_zbl", "rushik_zbl_pairwise": "nequip_pw_zbl"}
+NAMES = {"nequip_no_zbl": "allegro", "nequip_zbl": "allegro_zbl", "rushik_zbl_pairwise": "allegro_pw_zbl"}
 PHASE = {"am_gst": "Amorphous GST", "am_c1": "Amorphous, 1.4% C", "am_c5": "Amorphous, 5.3% C",
          "am_c10": "Amorphous, 10% C", "cub_gst": "Cubic GST", "cub_c1": "Cubic, 1.4% C",
          "hex_gst": "Hexagonal GST", "hex_c1": "Hexagonal, 1.4% C"}

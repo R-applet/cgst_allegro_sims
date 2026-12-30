@@ -2,7 +2,7 @@
 
 Reads tests/ef_parity/<MODEL_ID>.npz (tests/ef_parity/submit.sh). Writes manuscript/figures/parity.png (300 dpi) and
 .pdf, and manuscript/figures/parity_errors.txt: RMSE and MAE overall, of the forces by element, and by carbon content.
-Panels are 2D histograms (every frame, every force component; log colour scale). Model names are the manuscript's.
+Panels are 2D histograms (every frame, every force component; log color scale). Model names are the manuscript's.
 
 Usage: env/cgst-ana/bin/python analysis/parity_figure.py
 """
@@ -16,7 +16,7 @@ from matplotlib.colors import LinearSegmentedColormap, LogNorm
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "manuscript/figures"
-MODELS = {"nequip_no_zbl": "nequip", "nequip_zbl": "nequip_zbl", "rushik_zbl_pairwise": "nequip_pw_zbl"}
+MODELS = {"nequip_no_zbl": "allegro", "nequip_zbl": "allegro_zbl", "rushik_zbl_pairwise": "allegro_pw_zbl"}
 ELEMENTS = {"Ge": 32, "Sb": 51, "Te": 52, "C": 6}
 INK, INK2, GRID, AXIS = "#191919", "#555555", "#e7e7e7", "#c2c2c2"
 CMAP = LinearSegmentedColormap.from_list("blue", ["#9dc8f7", "#519ced", "#2370cd", "#0e3d7e", "#071f40"])

@@ -1,6 +1,6 @@
 # analysis/parity_figure.py; 2403 test frames, 439816 atoms; E in meV/atom, F in eV/A (per component)
 
-nequip (nequip_no_zbl)
+allegro (nequip_no_zbl)
   all        n  2403  E RMSE   6.95 MAE   4.84   F RMSE 0.1201 MAE 0.0915   largest |dE| 32.3, |dF| 2.46
   Ge atoms   n  93907  F RMSE 0.1052 MAE 0.0814   RMS DFT force 0.710
   Sb atoms   n  95966  F RMSE 0.1188 MAE 0.0925   RMS DFT force 0.764
@@ -12,7 +12,7 @@ nequip (nequip_no_zbl)
   7-12% C    n   238  E RMSE   8.23 MAE   6.39   F RMSE 0.1347
   >12% C     n   265  E RMSE   5.88 MAE   4.25   F RMSE 0.1510
 
-nequip_zbl (nequip_zbl)
+allegro_zbl (nequip_zbl)
   all        n  2403  E RMSE   6.98 MAE   5.03   F RMSE 0.1200 MAE 0.0912   largest |dE| 31.1, |dF| 1.96
   Ge atoms   n  93907  F RMSE 0.1050 MAE 0.0812   RMS DFT force 0.710
   Sb atoms   n  95966  F RMSE 0.1186 MAE 0.0922   RMS DFT force 0.764
@@ -24,7 +24,7 @@ nequip_zbl (nequip_zbl)
   7-12% C    n   238  E RMSE   8.37 MAE   6.59   F RMSE 0.1348
   >12% C     n   265  E RMSE   6.16 MAE   4.54   F RMSE 0.1518
 
-nequip_pw_zbl (rushik_zbl_pairwise)
+allegro_pw_zbl (rushik_zbl_pairwise)
   all        n  2403  E RMSE   7.25 MAE   5.24   F RMSE 0.1216 MAE 0.0926   largest |dE| 31.5, |dF| 2.57
   Ge atoms   n  93907  F RMSE 0.1067 MAE 0.0824   RMS DFT force 0.710
   Sb atoms   n  95966  F RMSE 0.1201 MAE 0.0935   RMS DFT force 0.764

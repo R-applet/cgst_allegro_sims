@@ -1,7 +1,7 @@
 """Crystal-like order of the melt-quenched glasses with the calibrated criterion of the anneals (3.9/0.6/4).
 
 The melt-quench runs logged xfracGST with the LAMMPS default criterion (3.6 A / 0.5 / 4). This recomputes the fraction of crystal-like
-Ge/Sb/Te atoms from the saved frames with the criterion recryst/ uses (bondorder.py; C counts as a neighbour, not in the fraction).
+Ge/Sb/Te atoms from the saved frames with the criterion recryst/ uses (bondorder.py; C counts as a neighbor, not in the fraction).
 For every <cell>_{q10,q1L}_r* run of a model it writes meltquench/results/<MODEL_ID>/glass_order_q3.9_0.6_4.txt:
   'A' rows  run  frames  mean over the final 50 ps at 300 K: new criterion, default criterion, largest |c_ncb difference| from
             LAMMPS for the default criterion (check: 0, or 1 on a few atoms from rounded coordinates), fraction of atoms that differ
