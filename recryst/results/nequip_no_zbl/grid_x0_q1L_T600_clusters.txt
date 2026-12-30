@@ -1,0 +1,10 @@
+# MODEL_ID nequip_no_zbl, criterion 3.9/0.6/4, XSTOP 0.65, X_END 0.65, BARO aniso, MAX_NS 2
+/scratch/gilbreth/rapplet/cgst_allegro_sims/analysis/recryst_summary.py:250: RuntimeWarning: divide by zero encountered in scalar divide
+  J = hit.sum() / (exposure * 1e-12 * volume * 1e-30) if hit.any() else np.nan
+# MODEL_ID nequip_no_zbl; runs used: nequip_no_zbl
+# x_c: --x-end 0.65; clusters: criterion q_rc 3.9 q_thr 0.6 q_nmin 4, t_nuc at 210 atoms
+anneal_x0_q1L_T600_r1        t_nuc 0  v_growth 10.66  single_grain 0.08108  x_a 0.2029  x_c 0.65  x_c_from x-end  t_inc 41  t50 214  n_JMAK 1.042  k_JMAK 0.003895  t_end 532  xfrac_end 0.6466  sdev_base 0.206  sdev_end 0.5317  sdev_z 7.512
+anneal_x0_q1L_T600_r2        t_nuc 0  v_growth 9.26  single_grain 0.08108  x_a 0.202  x_c 0.65  x_c_from x-end  t_inc 43  t50 215  n_JMAK 1.069  k_JMAK 0.003357  t_end 509  xfrac_end 0.648  sdev_base 0.1868  sdev_end 0.4901  sdev_z 8.164
+anneal_x0_q1L_T600_r3        t_nuc 0  v_growth 10.08  single_grain 0.1111  x_a 0.204  x_c 0.65  x_c_from x-end  t_inc 36  t50 208  n_JMAK 1.059  k_JMAK 0.003417  t_end 583  xfrac_end 0.6481  sdev_base 0.2333  sdev_end 0.3009  sdev_z 1.987
+anneal_x0_q1L_T600           n=3 mean +- sample std: t_nuc 0 +- 0  v_growth 10 +- 0.7  single_grain 0.09109 +- 0.017  x_a 0.2029 +- 0.00099  x_c 0.65 +- 0  t_inc 40 +- 3.6  t50 212.3 +- 3.8  n_JMAK 1.057 +- 0.014  k_JMAK 0.003557 +- 0.0003  t_end 541.3 +- 38  xfrac_end 0.6476 +- 0.00083  sdev_base 0.2087 +- 0.023  sdev_end 0.4409 +- 0.12  sdev_z 5.888 +- 3.4
+anneal_x0_q1L_T600           nucleation: n_nucleated 3  n_runs 3  J_surv_per_m3_s inf  J_surv_rel_err 0.5774  n_base 3028  n_star nan  tau_J_ps nan  J_per_m3_s nan  n_replicas 3

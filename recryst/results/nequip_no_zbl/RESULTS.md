@@ -132,8 +132,48 @@ Summaries: `grid_<cell>_ext4_T700[_clusters].txt`.
   0.15 ns at 650 K, 2.1–3.1 ns at 700 K). Above ~700 K a 444 cell crystallizes from a single nucleus, so homogeneous
   runs there measure v directly but nucleation only as single events.
 
-## 5. Open
+## 5. Glasses quenched at 1 K/ps (x0, x5; 600 K)
+
+The same anneals as in section 1 (600 K, aniso, hold ≤ 2 ns, halt at 0.65), started from glasses quenched at 1 K/ps
+instead of 10 K/ps. Summaries: `grid_<cell>_q1L_T600[_clusters].txt`.
+
+**Limit.** There is one 1 K/ps glass per composition, requenched from the liquid of the 10 K/ps r1 glass. Its three
+runs differ only in velocity seed, whereas the three 10 K/ps runs start from three different glasses. So the 1 K/ps
+± leaves out the glass-to-glass variation, and it cannot be compared with the 10 K/ps ±.
+
+| | x0, 10 K/ps | x0, 1 K/ps | x5, 10 K/ps | x5, 1 K/ps |
+|---|---|---|---|---|
+| x_a, xfracGST at the start of the hold | 0.078 ± 0.006 | 0.203 ± 0.001 | 0.054 ± 0.002 | 0.133 ± 0.000 |
+| t_inc (ps) | 67 ± 1 | 40 ± 4 | 169 ± 18 | 87 ± 14 |
+| t50 (ps) | 275 ± 16 | 212 ± 4 | 868 ± 29 | 446 ± 19 |
+| time to xfracGST 0.25 (ps) | 204 ± 12 | 70 ± 5 | 640 ± 24 | 252 ± 15 |
+| time to xfracGST 0.55 (ps) | 404 ± 22 | 321 ± 2 | 1651 ± 104 | 862 ± 70 |
+| time from 0.25 to 0.55 (ps) | 200 ± 11 | 251 ± 6 | 1011 ± 88 | 610 ± 61 |
+| largest cluster in the first 20 ps (atoms, maximum over the runs) | 159 | 3028 | 44 | 926 |
+| t_nuc, 210 atoms (ps) | 47 ± 1 | 0 | 167 ± 4 | 0 |
+| cluster `v_growth` (m/s; not an interface velocity, §2) | 13.5 ± 1.8 | 10.0 ± 0.7 | 4.0 ± 0.5 | 7.2 ± 1.3 |
+
+Mean ± sample std over 3 runs. t_inc and t50 are fractions of the rise from x_a, so they mean a different xfracGST at
+each quench rate. Compare the rates by the times to a fixed xfracGST (first crossing of its 5 ps average, `anneal.dat`).
+
+- **The slower-quenched glass crystallizes sooner:** it reaches 0.55 in 0.80× the time for x0 and 0.52× for x5.
+- **It starts with order above the nucleus size.** The largest Q4 cluster exceeds 210 atoms in the first frame of
+  every run (x5 dips to 176–208 at times in the first 20 ps), so t_nuc is 0 and these runs measure no nucleation rate. The `J_surv` of `inf` in the cluster files is that zero, not a
+  result. By the rule of `analyze_grid.sh verdict` the sets would be TOO HOT, so they are not in `grid_verdict.txt`.
+  The largest cluster changes size by up to 2.8× between early frames (2 ps apart), so it is probably
+  loosely connected ordered regions, not one crystal; this has not been checked with grain segmentation.
+- **x0 gains only a head start.** From 0.25 to 0.55 it is 1.25× slower than the 10 K/ps glass.
+- **x5 gains a head start and a faster rise,** 1.7× faster from 0.25 to 0.55. The cause is not known. Carbon arranged
+  differently in the slower-quenched glass is one possibility, not tested.
+- **Carbon slows crystallization at both rates:** x5 takes 4.1× (10 K/ps) and 2.7× (1 K/ps) as long as x0 to reach 0.55.
+- x5 r2 and r3 end at 2 ns at xfracGST 0.62 and 0.64, below the halt. The times above are not affected.
+
+Use the 10 K/ps grid for nucleation. A quench-rate effect on kinetics needs more 1 K/ps glasses: two more each of x0
+and x5, from the r2 and r3 liquids, are being made (melt-quench job 13820664, submitted 2026-12-30).
+
+## 6. Open
 
 - The v(Ta) peak needs the seeded slabs (Phase D, done by someone else) or longer holds. x0's 700 K v_flux rests on
   2 single-grain runs.
 - x5/x10: growth can be compared only through t_nuc/t50 (section 1).
+- Quench rate (section 5): anneal the new 1 K/ps glasses at 600 K; v_flux of the 1 K/ps runs (x0) is not computed.
