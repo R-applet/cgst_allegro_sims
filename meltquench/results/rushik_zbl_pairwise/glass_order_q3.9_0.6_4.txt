@@ -1,0 +1,18 @@
+# MODEL_ID rushik_zbl_pairwise: crystal-like Ge/Sb/Te fraction, criterion 3.9/0.6/4 (default 3.6/0.5/4); analysis/glass_order.py
+# A run frames x_new x_default max_ncb_diff frac_ncb_diff
+# Q run T_K x_new x_default
+A x0_q10_r1 11 0.0837 0.1385 2 1.85e-04
+A x0_q10_r2 11 0.0895 0.1443 2 2.59e-04
+A x0_q10_r3 11 0.0897 0.1433 1 2.22e-04
+A x10_q10_r1 11 0.0770 0.1363 3 4.22e-04
+A x10_q10_r2 11 0.0717 0.1298 2 2.80e-04
+A x10_q10_r3 11 0.0684 0.1227 2 2.97e-04
+A x1_q10_r1 11 0.0823 0.1384 3 2.50e-04
+A x1_q10_r2 11 0.0743 0.1304 2 2.53e-04
+A x1_q10_r3 11 0.0830 0.1383 2 2.07e-04
+A x2p5_q10_r1 11 0.0734 0.1297 1 1.62e-04
+A x2p5_q10_r2 11 0.0737 0.1294 3 1.71e-04
+A x2p5_q10_r3 11 0.0741 0.1318 2 2.58e-04
+A x5_q10_r1 11 0.0686 0.1267 3 2.08e-04
+A x5_q10_r2 11 0.0682 0.1236 2 2.37e-04
+A x5_q10_r3 11 0.0662 0.1233 2 2.57e-04

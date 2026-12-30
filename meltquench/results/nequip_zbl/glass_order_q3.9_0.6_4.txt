@@ -1,0 +1,18 @@
+# MODEL_ID nequip_zbl: crystal-like Ge/Sb/Te fraction, criterion 3.9/0.6/4 (default 3.6/0.5/4); analysis/glass_order.py
+# A run frames x_new x_default max_ncb_diff frac_ncb_diff
+# Q run T_K x_new x_default
+A x0_q10_r1 11 0.0844 0.1386 2 1.88e-04
+A x0_q10_r2 11 0.0852 0.1377 2 1.76e-04
+A x0_q10_r3 11 0.0908 0.1443 2 2.59e-04
+A x10_q10_r1 11 0.0659 0.1203 2 3.13e-04
+A x10_q10_r2 11 0.0709 0.1305 2 3.19e-04
+A x10_q10_r3 11 0.0674 0.1227 3 3.13e-04
+A x1_q10_r1 11 0.0710 0.1252 2 2.16e-04
+A x1_q10_r2 11 0.0779 0.1324 2 2.50e-04
+A x1_q10_r3 11 0.0730 0.1287 1 2.32e-04
+A x2p5_q10_r1 11 0.0688 0.1245 2 3.06e-04
+A x2p5_q10_r2 11 0.0626 0.1150 2 2.70e-04
+A x2p5_q10_r3 11 0.0684 0.1242 3 3.03e-04
+A x5_q10_r1 11 0.0675 0.1246 2 2.81e-04
+A x5_q10_r2 11 0.0631 0.1193 3 2.34e-04
+A x5_q10_r3 11 0.0638 0.1188 2 2.31e-04
